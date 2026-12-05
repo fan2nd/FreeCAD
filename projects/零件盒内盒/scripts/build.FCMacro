@@ -5,20 +5,22 @@ import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 import Sketcher
+import Mesh
+import MeshPart
 from pivy import coin
 
 root = Path(__file__).resolve().parents[1]
-for folder in ("models", "previews"):
+for folder in ("models", "previews", "print"):
     (root / folder).mkdir(exist_ok=True)
 
 doc = App.newDocument("ChamferedBox")
-doc.Label = "切角盒"
+doc.Label = "零件盒内盒"
 sheet = doc.addObject("Spreadsheet::Sheet", "Dims")
 sheet.Label = "驱动参数"
 for col, value in zip("ABC", ("参数", "数值", "单位")):
     sheet.set(col + "1", value)
 rows = [
-    ("外宽", 23, "mm", "OuterWidth"),
+    ("中间版外宽", 23, "mm", "OuterWidth"),
     ("外长", 41.5, "mm", "OuterLength"),
     ("总高", 33.6, "mm", "BoxHeight"),
     ("切角边长", 6, "mm", "CutLength"),
@@ -26,6 +28,8 @@ rows = [
     ("壁厚与底厚", 1, "mm", "Wall"),
     ("切角短边投影", "=-B5*cos(B6*1deg)", "mm", "InsetX"),
     ("切角长边投影", "=B5*sin(B6*1deg)", "mm", "InsetY"),
+    ("边框及角落版外宽", 22, "mm", "EdgeWidth"),
+    ("外圆角半径", 5, "mm", "CornerRadius"),
 ]
 for row, (label, value, unit, alias) in enumerate(rows, 2):
     for col, item in zip("ABC", (label, value, unit)):
@@ -33,94 +37,150 @@ for row, (label, value, unit, alias) in enumerate(rows, 2):
     sheet.setAlias("B" + str(row), alias)
 sheet.setColumnWidth("A", 150)
 doc.recompute()
-body = doc.addObject("PartDesign::Body", "Box")
-body.Label = "盒体"
-sketch = body.newObject("Sketcher::SketchObject", "Outline")
-sketch.Label = "切角外轮廓"
-# Coordinates are symmetric about the sketch origin.
-x = "Dims.OuterWidth / 2"
-y = "Dims.OuterLength / 2"
-u = x + " - Dims.InsetX"
-v = y + " - Dims.InsetY"
-corners = [(u, y), ("-(" + u + ")", y), ("-(" + x + ")", v),
-           ("-(" + x + ")", "-(" + v + ")"), ("-(" + u + ")", "-(" + y + ")"),
-           (u, "-(" + y + ")"), (x, "-(" + v + ")"), (x, v)]
-w, h = sheet.OuterWidth / 2, sheet.OuterLength / 2
-a, b = w - sheet.InsetX, h - sheet.InsetY
-points = [App.Vector(px, py, 0) for px, py in
-          [(a,h), (-a,h), (-w,b), (-w,-b), (-a,-h), (a,-h), (w,-b), (w,b)]]
-for i, point in enumerate(points):
-    sketch.addGeometry(Part.LineSegment(point, points[(i+1) % 8]), False)
-for i in range(8):
-    sketch.addConstraint(Sketcher.Constraint("Coincident", i, 2, (i+1) % 8, 1))
-for i, (ex, ey) in enumerate(corners):
-    for axis, value, expr in (("DistanceX",points[i].x,ex), ("DistanceY",points[i].y,ey)):
-        n = sketch.addConstraint(Sketcher.Constraint(axis, i, 1, value))
-        sketch.setExpression(f"Constraints[{n}]", f"({expr}) * 1 mm")
-doc.recompute()
-pad = body.newObject("PartDesign::Pad", "Pad")
-pad.Label = "盒坯"
-pad.Profile = sketch
-pad.setExpression("Length", "Dims.BoxHeight * 1 mm")
-doc.recompute()
-top, = [i for i, face in enumerate(pad.Shape.Faces, 1)
-        if abs(face.CenterOfMass.z - pad.Length.Value) < 1e-6]
-shell = body.newObject("PartDesign::Thickness", "Shell")
-shell.Label = "向内抽壳"
-shell.Base = (pad, [f"Face{top}"])
-shell.Reversed = True
-shell.setExpression("Value", "Dims.Wall * 1 mm")
-doc.recompute()
-pad.Visibility = sketch.Visibility = False
-shell.Visibility = True
-shell.ViewObject.ShapeColor = (0.66, 0.81, 0.86)
-shell.ViewObject.LineColor = (0.15, 0.20, 0.23)
+
+# Right and left are as seen in top view (+X right, +Y up).
+variants = [
+    ("Box", "中间标准版", 0, "切角盒"),
+    ("Border", "边框版", 0, "边框版"),
+    ("Upper", "角落版·右上", 1, "角落版-右上"),
+    ("Lower", "角落版·右下", -1, "角落版-右下"),
+]
+
+def make_box(name, label, rounded_end):
+    standard = name == "Box"
+    width = sheet.OuterWidth if standard else sheet.EdgeWidth
+    w, h = width / 2, sheet.OuterLength / 2
+    x = "Dims.OuterWidth / 2" if standard else "Dims.EdgeWidth / 2"
+    y = "Dims.OuterLength / 2"
+    # Each coordinate carries both its initial value and its driving expression.
+    right = (w, x)
+    top = (h, y)
+    inset_x = (w - sheet.InsetX, x + " - Dims.InsetX")
+    inset_y = (h - sheet.InsetY, y + " - Dims.InsetY")
+    def neg(coord):
+        return -coord[0], "-(" + coord[1] + ")"
+    corners = [(inset_x if standard else right, top), (neg(inset_x), top),
+               (neg(right), inset_y), (neg(right), neg(inset_y)),
+               (neg(inset_x), neg(top)), (inset_x if standard else right, neg(top))]
+    if standard:
+        corners.extend([(right, neg(inset_y)), (right, inset_y)])
+    body = doc.addObject("PartDesign::Body", name)
+    body.Label = label
+    sketch = body.newObject("Sketcher::SketchObject", "Outline")
+    sketch.Label = "外轮廓"
+    vertices = [App.Vector(cx[0], cy[0], 0) for cx, cy in corners]
+    count = len(corners)
+    for i, point in enumerate(vertices):
+        sketch.addGeometry(Part.LineSegment(point, vertices[(i+1) % count]), False)
+    for i in range(count):
+        sketch.addConstraint(Sketcher.Constraint("Coincident", i, 2, (i+1) % count, 1))
+    for i, coords in enumerate(corners):
+        for axis, (value, expr) in zip(("DistanceX", "DistanceY"), coords):
+            n = sketch.addConstraint(Sketcher.Constraint(axis, i, 1, value))
+            sketch.setExpression(f"Constraints[{n}]", f"({expr}) * 1 mm")
+    doc.recompute()
+    pad = body.newObject("PartDesign::Pad", "Pad")
+    pad.Label = "盒坯"
+    pad.Profile = sketch
+    pad.setExpression("Length", "Dims.BoxHeight * 1 mm")
+    doc.recompute()
+    blank = pad
+    if rounded_end:
+        edge, = [i for i, e in enumerate(pad.Shape.Edges, 1)
+                 if abs(e.CenterOfMass.x-w) < 1e-6
+                 and abs(e.CenterOfMass.y-rounded_end*h) < 1e-6
+                 and e.BoundBox.ZLength > 0]
+        blank = body.newObject("PartDesign::Fillet", "Round")
+        blank.Label = "外圆角"
+        blank.Base = (pad, [f"Edge{edge}"])
+        blank.setExpression("Radius", "Dims.CornerRadius * 1 mm")
+        doc.recompute()
+    top_face, = [i for i, f in enumerate(blank.Shape.Faces, 1)
+                 if abs(f.CenterOfMass.z - pad.Length.Value) < 1e-6]
+    shell = body.newObject("PartDesign::Thickness", "Shell")
+    shell.Label = "向内抽壳"
+    shell.Base = (blank, [f"Face{top_face}"])
+    shell.Reversed = True
+    shell.setExpression("Value", "Dims.Wall * 1 mm")
+    doc.recompute()
+    for feature in body.Group:
+        feature.Visibility = feature == shell
+    shell.ViewObject.ShapeColor = (0.66, 0.81, 0.86)
+    shell.ViewObject.LineColor = (0.15, 0.20, 0.23)
+    return body
+
+for index, (name, label, rounded_end, _) in enumerate(variants):
+    body = make_box(name, label, rounded_end)
+    # Space the independent alternatives for inspection in the main document.
+    body.Placement.Base = App.Vector(index * 32, 0, 0)
+
+def near(actual, expected, tolerance=1e-6):
+    assert abs(actual - expected) < tolerance, (actual, expected)
+
+def local_shape(body):
+    shape = body.Shape.copy()
+    shape.Placement = body.Placement.inverse().multiply(shape.Placement)
+    return shape
 
 def verify(document):
     document.recompute()
-    params = document.Dims
-    shape = document.Box.Shape
-    assert document.Outline.FullyConstrained and shape.isValid() and len(shape.Solids) == 1
-    def check(actual, expected):
-        assert abs(actual - expected) < 1e-6, (actual, expected)
-    bbox = shape.BoundBox
-    for actual, expected in zip((bbox.XLength, bbox.YLength, bbox.ZLength),
-                                (params.OuterWidth, params.OuterLength, params.BoxHeight)):
-        check(actual, expected)
-    horizontal = sorted((f for f in shape.Faces if f.BoundBox.ZLength < 1e-7),
-                        key=lambda f: f.CenterOfMass.z)
-    bottom, floor, rim = horizontal
-    check(bottom.CenterOfMass.z, 0)
-    check(floor.distToShape(bottom)[0], params.Wall)
-    check(rim.CenterOfMass.z - floor.CenterOfMass.z, params.BoxHeight - params.Wall)
-    assert len(rim.Wires) == 2
-    exterior = [f for f in shape.Faces if abs(f.BoundBox.ZLength - bbox.ZLength) < 1e-7]
-    interior = [f for f in shape.Faces if abs(f.BoundBox.ZLength - (params.BoxHeight - params.Wall)) < 1e-7]
-    assert len(exterior) == len(interior) == 8
-    for face in exterior:
-        normal = face.normalAt(0, 0)
-        opposite, = [f for f in interior if normal.dot(f.normalAt(0, 0)) < -0.999999]
-        check(face.distToShape(opposite)[0], params.Wall)
-    diagonal = [e for e in bottom.Edges if min(e.BoundBox.XLength, e.BoundBox.YLength) > 1e-7]
-    assert len(diagonal) == 4
-    for edge in diagonal:
-        check(edge.Length, params.CutLength)
-        check(math.degrees(math.acos(-edge.BoundBox.XLength / edge.Length)), params.CornerAngle)
+    dims = document.Dims
+    for name, _, end, _ in variants:
+        body = document.getObject(name)
+        assert all(f.FullyConstrained for f in body.Group if f.TypeId == "Sketcher::SketchObject")
+        s = local_shape(body)
+        assert s.isValid() and len(s.Solids) == 1
+        width = dims.OuterWidth if name == "Box" else dims.EdgeWidth
+        bounds = s.BoundBox
+        near(bounds.XLength, width)
+        near(bounds.YLength, dims.OuterLength)
+        near(bounds.ZLength, dims.BoxHeight)
+        horizontal = sorted((f for f in s.Faces if f.BoundBox.ZLength < 1e-7),
+                            key=lambda f: f.CenterOfMass.z)
+        bottom, floor, rim = horizontal
+        near(bottom.CenterOfMass.z, 0)
+        near(floor.distToShape(bottom)[0], dims.Wall)
+        near(rim.CenterOfMass.z-floor.CenterOfMass.z, dims.BoxHeight-dims.Wall)
+        assert len(rim.Wires) == 2
+        diagonals = [e for e in bottom.Edges if isinstance(e.Curve, Part.Line)
+                     and min(e.BoundBox.XLength, e.BoundBox.YLength) > 1e-7]
+        assert len(diagonals) == (4 if name == "Box" else 2)
+        for e in diagonals:
+            near(e.Length, dims.CutLength)
+            near(math.degrees(math.acos(-e.BoundBox.XLength/e.Length)), dims.CornerAngle)
+            if name != "Box":
+                assert e.CenterOfMass.x < 0
+        outer = [f for f in s.Faces if abs(f.BoundBox.ZLength-dims.BoxHeight) < 1e-7]
+        inner = [f for f in s.Faces if abs(f.BoundBox.ZLength-dims.BoxHeight+dims.Wall) < 1e-7]
+        assert len(outer) == len(inner) == (8 if name == "Box" else 6 + abs(end))
+        for face in outer:
+            if isinstance(face.Surface, Part.Cylinder):
+                near(face.Surface.Radius, dims.CornerRadius)
+                near(face.Surface.Center.x, width/2-dims.CornerRadius)
+                near(face.Surface.Center.y, end*(dims.OuterLength/2-dims.CornerRadius))
+                opposite, = [f for f in inner if isinstance(f.Surface, Part.Cylinder)]
+                near(opposite.Surface.Radius, dims.CornerRadius-dims.Wall)
+            else:
+                opposite, = [f for f in inner if isinstance(f.Surface, Part.Plane)
+                             and face.normalAt(0,0).dot(f.normalAt(0,0)) < -0.999999]
+            near(face.distToShape(opposite)[0], dims.Wall)
+        assert sum(isinstance(f.Surface, Part.Cylinder) for f in outer) == abs(end)
 
 verify(doc)
-for cell, trial in zip(range(2, 8), (25, 43, 34, 5, 125, 1.2)):
-    address = f"B{cell}"
-    original = sheet.getContents(address)
+for address, trial in zip(("B2","B3","B4","B5","B6","B7","B10","B11"),
+                          (25,43,34,5,125,1.2,24,6)):
+    old = sheet.getContents(address)
     sheet.set(address, str(trial))
     verify(doc)
-    sheet.set(address, original)
+    sheet.set(address, old)
     verify(doc)
-for z in (0, sheet.Wall, sheet.BoxHeight):
-    assert abs(z / 0.2 - round(z / 0.2)) < 1e-7
+for z in (sheet.Wall, sheet.BoxHeight):
+    near(z/0.2, round(z/0.2))
+
 Gui.Selection.clearSelection()
 view = Gui.activeDocument().activeView()
-orientation = App.Rotation(App.Vector(0, 0, 1), -35).multiply(
-    App.Rotation(App.Vector(1, 0, 0), 52))
+orientation = App.Rotation(App.Vector(0,0,1), -12).multiply(
+    App.Rotation(App.Vector(1,0,0), 38))
 view.getCameraNode().orientation.setValue(*orientation.Q)
 view.fitAll()
 Gui.updateGui()
@@ -129,8 +189,29 @@ doc.saveAs(str(path))
 App.closeDocument(doc.Name)
 doc = App.openDocument(str(path))
 verify(doc)
-assert doc.Box.Visibility and doc.Shell.Visibility and not doc.Pad.Visibility and not doc.Outline.Visibility
+for name, _, end, filename in variants:
+    body = doc.getObject(name)
+    assert body.Visibility and body.Tip.Visibility
+    assert all(not f.Visibility for f in body.Group if f != body.Tip)
+    shape = local_shape(body)
+    target = root / "print" / (filename + ".stl")
+    mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.02,
+                                  AngularDeflection=0.12, Relative=False)
+    mesh.write(str(target))
+    mesh = Mesh.Mesh(str(target))
+    assert mesh.isSolid() and mesh.countComponents() == 1
+    for key in ("XMin", "XMax", "YMin", "YMax", "ZMin", "ZMax"):
+        near(getattr(mesh.BoundBox, key), getattr(shape.BoundBox, key), 1e-5)
+    near(mesh.Volume, shape.Volume, 0.5 if end else 0.001)
+    horizontal = {round(f.Points[0][2], 5) for f in mesh.Facets if abs(f.Normal.z) > 0.999999}
+    assert horizontal == {0, round(doc.Dims.Wall,5), round(doc.Dims.BoxHeight,5)}
+    if end:
+        # The rounded rectangle corner has no vertex at the nominal sharp corner.
+        x, y = mesh.BoundBox.XMax, mesh.BoundBox.YMax * end
+        distances = [math.hypot(p.Vector.x-x, p.Vector.y-y) for p in mesh.Points]
+        near(min(distances), doc.Dims.CornerRadius*(math.sqrt(2)-1), 0.02)
+        assert any(math.hypot(p.Vector.x-x,p.Vector.y+y) < 1e-5 for p in mesh.Points)
 view = Gui.activeDocument().activeView()
 view.fitAll()
 Gui.updateGui()
-view.saveImage(str(root / "previews" / "切角盒.png"), 840, 840, "White")
+view.saveImage(str(root / "previews" / "切角盒.png"), 1200, 680, "White")
