@@ -32,7 +32,7 @@
 
 ```python
 import runpy
-result = runpy.run_path('/Users/fan/FreeCad/projects/ht2806/scripts/build.py')
+result = runpy.run_path('/Users/fan/FreeCad/projects/HT2806电机与支架/scripts/build.py')
 ```
 
 脚本不依赖额外FCStd输入。检查单实体有效性、外径、总长及机身厚度修改的重计算传播，然后恢复图纸值、导出STEP、保存视图和双面预览。检查结果位于忽略的 `reports/check.json`。

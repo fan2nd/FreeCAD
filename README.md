@@ -17,8 +17,8 @@ projects/<工程名>/（有版本时先进入 v1/、v2/、v3/ 等目录）
 
 | 版本 | 位置 | 说明 |
 | --- | --- | --- |
-| V1 | [projects/screen-stand/v1](projects/screen-stand/v1/) | 主板水平放置，屏幕中间四孔固定 |
-| V2 | [projects/screen-stand/v2](projects/screen-stand/v2/) | 主板背装、一体短底座、屏幕侧朝下打印 |
+| V1 | [projects/屏幕支架/v1](projects/屏幕支架/v1/) | 主板水平放置，屏幕中间四孔固定 |
+| V2 | [projects/屏幕支架/v2](projects/屏幕支架/v2/) | 主板背装、一体短底座、屏幕侧朝下打印 |
 
 两个版本均包含 FreeCAD 模型、STEP、STL、生成脚本和预览。早期草案保留在 `.local/`。
 
@@ -26,33 +26,38 @@ projects/<工程名>/（有版本时先进入 v1/、v2/、v3/ 等目录）
 
 | 目录 | 内容 |
 | --- | --- |
-| `projects/ht2806/` | HT2806 电机及CW32支架装配，Ø12×3磁铁避让、锥形板柱、STEP和打印文件 |
-| `projects/air-outlet-adapter/` | 出风口转接：28×56 mm、R2.5 矩形口转 Ø65/63 mm 台阶圆口，R50弧形延伸进风口及限位肩 |
-| `projects/pcie-box/` | PCIe x8半高双SFP网卡磁吸收纳盒；Ø4×2磁铁，参数化工程及打印文件 |
-| `projects/slotted-plate/` | 推力计与笔的凹槽底板；可编辑参数化装配、STEP 及尺寸补全图，尺寸暂定 |
-| `projects/power-myh4621/` | 原 4621 电机底座与支架；出线缺口改为上沿8 mm深 |
-| `projects/4621-cw32/` | 4621-cw32 新支架，带一体驱动板安装座 |
-| `projects/h7s78-dk/` | H7S78 底座、盖板及圆角重建工程 |
-| `projects/nucleo/` | Nucleo 底座 |
-| `projects/xilinx-ft232/` | Xilinx FT232 支架 |
-| `projects/zjy096t-display/` | 中景园显示屏模型 |
-| `projects/pc300/` | PC300 模型 |
-| `projects/qfp-trays/` | QFP 托盘 |
-| `projects/massage-shower/` | 按摩花洒、重建脚本和导出文件 |
-| `projects/solder-fume-extractor/` | 焊锡吸烟器、配件及建模脚本 |
-| `projects/programming-clip/` | 烧录夹 |
-| `projects/medicine-box/` | 药仓 |
-| [projects/tube-pressure-fixture/](projects/tube-pressure-fixture/) | 硅胶管压力工装（v1/v2两件，v3三件）：外径3.9 / 内径2.9 mm、3EB应变片、M3×6普通螺丝连接；0–100 kPa待标定 |
+| [零件盒内盒](projects/零件盒内盒/) | 四角切角的开口内盒，含 FreeCAD 模型及打印 STL |
+| [夹具弧形条](projects/夹具弧形条/) | 夹具用弧形条及打印 STL |
+| [双槽挡块](projects/双槽挡块/) | 两种挡块的加长模型及原始参考 |
+| `projects/编带收纳盒/` | 卷绕编带小方盒；宽度驱动腔高，总厚与长度驱动卷径，套盖及0.2 mm层高打印文件 |
+| `projects/床头管托/` | 床头C型管托；适配70 mm软管、轴向高30 mm、3 mm插片、30 mm插入深度 |
+| `projects/HT2806电机与支架/` | HT2806 电机及CW32支架装配，Ø12×3磁铁避让、锥形板柱、STEP和打印文件 |
+| `projects/出风口转接头/` | 出风口转接：28×56 mm、R2.5 矩形口转 Ø65/63 mm 台阶圆口，R50弧形延伸进风口及限位肩 |
+| `projects/PCIe网卡收纳盒/` | PCIe x8半高双SFP网卡磁吸收纳盒；Ø4×2磁铁，参数化工程及打印文件 |
+| `projects/推力计与笔槽板/` | 推力计与笔的凹槽底板；可编辑参数化装配、STEP 及尺寸补全图，尺寸暂定 |
+| `projects/MYH4621电机底座与支架/` | 原 4621 电机底座与支架；出线缺口改为上沿8 mm深 |
+| `projects/4621电机CW32支架/` | 4621-cw32 新支架，带一体驱动板安装座 |
+| `projects/H7S78-DK底座与盖板/` | H7S78 底座、盖板及圆角重建工程 |
+| `projects/Nucleo底座/` | Nucleo 底座 |
+| `projects/Xilinx-FT232支架/` | Xilinx FT232 支架 |
+| `projects/中景园ZJY096T显示屏/` | 中景园显示屏模型 |
+| `projects/PC300模型/` | PC300 模型 |
+| `projects/QFP托盘/` | QFP 托盘 |
+| `projects/按摩花洒/` | 按摩花洒、重建脚本和导出文件 |
+| `projects/焊锡吸烟器/` | 焊锡吸烟器、配件及建模脚本 |
+| `projects/烧录夹/` | 烧录夹 |
+| `projects/药仓/` | 药仓 |
+| [projects/管路压力工装/](projects/管路压力工装/) | 硅胶管压力工装（v1/v2两件，v3三件）：外径3.9 / 内径2.9 mm、3EB应变片、M3×6普通螺丝连接；0–100 kPa待标定 |
 
 ## 管路压力工装
 
 | 版本 | 工程 | 状态 |
 | --- | --- | --- |
-| v1 | [管路压力工装](projects/tube-pressure-fixture/v1/models/管路压力工装.FCStd) | 2026-10-27 17:27之前：总高12 mm、悬臂0.8 mm、预压0.10 mm、M3螺丝；按历史记录重建 |
-| v2 | [管路压力工装](projects/tube-pressure-fixture/v2/models/管路压力工装.FCStd) | 一体悬臂版本：总高8.4 mm、悬臂0.6 mm、预压0.20 mm、局部降低限位 |
-| v3 | [管路压力工装](projects/tube-pressure-fixture/v3/models/管路压力工装.FCStd) | 当前版本：独立形变板，中央圆弧缺口R1.95，最薄0.6 mm、两侧2.2 mm，总高10.4 mm |
+| v1 | [管路压力工装](projects/管路压力工装/v1/models/管路压力工装.FCStd) | 2026-10-27 17:27之前：总高12 mm、悬臂0.8 mm、预压0.10 mm、M3螺丝；按历史记录重建 |
+| v2 | [管路压力工装](projects/管路压力工装/v2/models/管路压力工装.FCStd) | 一体悬臂版本：总高8.4 mm、悬臂0.6 mm、预压0.20 mm、局部降低限位 |
+| v3 | [管路压力工装](projects/管路压力工装/v3/models/管路压力工装.FCStd) | 当前版本：独立形变板，中央圆弧缺口R1.95，最薄0.6 mm、两侧2.2 mm，总高10.4 mm |
 
-各版本分别保留 `models/`、`scripts/`、`print/` 和 `previews/`；工程根目录不再保留重复工作文件。v1原始时点备份已被覆盖，重建结果与当时上下件体积记录核对；v2直接复制当前文件，`snapshot.json`记录来源和校验值。v3采用下座、上盖、形变板三件结构。形变板24×8.9 mm，底部中央缺口与管道对中，上表面完整贴片；上盖两端各压住3 mm，限位槽单边间隙0.3 mm。圆弧顶部最薄0.6 mm，两侧厚2.2 mm；管道名义预压0.15 mm。两侧壁在板下中央9.7 mm范围降至Z6，板底距下座0.2 mm。下座限位段外端到上盖窗口、内端到形变板的间隙均为0.4 mm。上盖顶面和形变板贴片面均朝下打印，层高0.2 mm；三件STL已按该方向导出。装配预览见 [v3装配](projects/tube-pressure-fixture/v3/previews/assembly.png)，缺口截面见 [v3剖面](projects/tube-pressure-fixture/v3/previews/section.png)。上下盖及形变板无实体干涉，打印层支撑校验通过；尚未验证材料应变分布和量程。后续修改默认在v3内进行。
+各版本分别保留 `models/`、`scripts/`、`print/` 和 `previews/`；工程根目录不再保留重复工作文件。v1原始时点备份已被覆盖，重建结果与当时上下件体积记录核对；v2直接复制当前文件，`snapshot.json`记录来源和校验值。v3采用下座、上盖、形变板三件结构。形变板24×8.9 mm，底部中央缺口与管道对中，上表面完整贴片；上盖两端各压住3 mm，限位槽单边间隙0.3 mm。圆弧顶部最薄0.6 mm，两侧厚2.2 mm；管道名义预压0.15 mm。两侧壁在板下中央9.7 mm范围降至Z6，板底距下座0.2 mm。下座限位段外端到上盖窗口、内端到形变板的间隙均为0.4 mm。上盖顶面和形变板贴片面均朝下打印，层高0.2 mm；三件STL已按该方向导出。装配预览见 [v3装配](projects/管路压力工装/v3/previews/assembly.png)，缺口截面见 [v3剖面](projects/管路压力工装/v3/previews/section.png)。上下盖及形变板无实体干涉，打印层支撑校验通过；尚未验证材料应变分布和量程。后续修改默认在v3内进行。
 
 以下尺寸说明适用于v2，所列分类路径均相对于版本目录。
 
@@ -74,7 +79,7 @@ projects/<工程名>/（有版本时先进入 v1/、v2/、v3/ 等目录）
 
 ## 文件管理约定
 
-- 通用约束见 [AGENTS.md](AGENTS.md)，管路工装专用约束见 [管路工装约束](projects/tube-pressure-fixture/AGENTS.md)。FreeCAD 参数表的“数值”和“单位”分别放在独立列；文字说明另列或另表存放。
+- 通用约束见 [AGENTS.md](AGENTS.md)，管路工装专用约束见 [管路工装约束](projects/管路压力工装/AGENTS.md)。FreeCAD 参数表的“数值”和“单位”分别放在独立列；文字说明另列或另表存放。
 - 提交工程、构建脚本、预览和打印文件，以及本说明和 `.gitignore`。
 - 当前 project 不额外保存原始输入或单件 `.FCStd`；统一到唯一工程内。历史原始模型按归档规则保留，不作为第二份当前工程。
 - 脚本根据自身位置定位工程目录，输出到对应分类目录，不再使用 `output/`。

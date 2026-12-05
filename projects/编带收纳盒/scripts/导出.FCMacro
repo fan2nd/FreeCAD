@@ -1,0 +1,5 @@
+from pathlib import Path
+root=Path(__file__).resolve().parent
+for name in ('validate_export.py','final_view.py'):
+ p=root/name
+ exec(compile(p.read_text(),str(p),'exec'),{'__file__':str(p),'__name__':'__main__'})

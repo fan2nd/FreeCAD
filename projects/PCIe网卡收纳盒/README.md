@@ -36,7 +36,7 @@ PCB板长166 mm、金属罩距PCB上表面14 mm、背面最大凸起2 mm均为�
 - `scripts/build.py`：在FreeCAD Python控制台运行下列命令。脚本根据自身路径定位工程。
 
 ```python
-p='/Users/fan/FreeCad/projects/pcie-box/scripts/build.py'
+p='/Users/fan/FreeCad/projects/PCIe网卡收纳盒/scripts/build.py'
 exec(compile(open(p).read(),p,'exec'),{'__file__':p})
 ```
 
