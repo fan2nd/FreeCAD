@@ -47,11 +47,19 @@ def mask_boxes(path):
             yield x+dx-radius, y+dy-radius, x+dx+radius, y+dy+radius
 
 
-def check_mask(side, faces, height):
+def check_mask(side, faces, height, usb_rows):
     source = Path(__file__).resolve().parents[1] / 'references' / ('400861.' + side)
     boxes = list(mask_boxes(source))
     assert len(boxes) == {'GTS': 1153, 'GBS': 41}[side], 'Check mask revision'
+    if side == 'GBS':
+        # Check continuous bearing under USB-C. The modeled tabs end inside the PCB.
+        boxes = [b for b in boxes if b[2] < 9 and any(abs((b[1]+b[3])/2-y) < 5 for y in usb_rows)]
+        assert len(boxes) == 12
     for left, bottom, right, top in boxes:
+        if side == 'GBS':
+            pad = Part.makePlane(right-left, top-bottom, App.Vector(left,bottom,height))
+            assert abs(sum(face.common(pad).Area for face in faces)-pad.Area) < 1e-7
+            continue
         for face in faces:
             bounds = face.BoundBox
             if left > bounds.XMax or right < bounds.XMin or bottom > bounds.YMax or top < bounds.YMin:

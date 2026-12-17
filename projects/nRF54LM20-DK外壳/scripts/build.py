@@ -32,8 +32,8 @@ rows = [
     ('打印层高', .2, 'LayerH', '含首层'),
     ('脚垫高度', 2.6, 'FootH', '实测'),
     ('板厚', 1.6, 'BoardT', '官方标称'),
-    ('底厚', '=floor((Height-FootH-BoardT-HeaderH-TipMin)/LayerH)*LayerH', 'FloorT', '底座外面为零'),
-    ('板底高度', '=FloorT+FootH', 'BoardZ', '支撑台顶面'),
+    ('脚垫槽底厚', '=floor((Height-FootH-BoardT-HeaderH-TipMin)/LayerH)*LayerH', 'FloorT', '底座外面为零'),
+    ('板底高度', '=FloorT+FootH', 'BoardZ', '底座分型面'),
     ('板面高度', '=BoardZ+BoardT', 'FaceZ', '上盖柱端面'),
     ('USB 净高', 4.0, 'UsbH', '板面至内顶，设计值'),
     ('盖内高度', '=FaceZ+UsbH', 'Ceiling', '相对底座外面'),
@@ -57,7 +57,6 @@ rows = [
     ('纸盒内长', 153, 'BoxL', '用户提供'),
     ('纸盒内宽', 68, 'BoxW', '用户提供'),
     ('排线上净空', 2, 'FlexAbove', '板面至槽顶，设计值'),
-    ('排线下净空', .4, 'FlexBelow', '板面至槽底，设计值'),
     ('纸盒内高', 20, 'BoxH', '用户提供'),
 ]
 for col, label in zip('ABCD', ['参数', '数值', '单位', '说明']):
@@ -117,8 +116,10 @@ def rounded_outline(sk, vertices):
         mid = point + (incoming+outgoing) * (1-1/math.sqrt(2))
         corners.append((point+incoming, mid, point+outgoing))
     for index, (start, mid, end) in enumerate(corners):
-        line = Part.LineSegment(corners[index-1][2], start)
-        edges = [line]
+        previous = corners[index-1][2]
+        edges = []
+        if (previous-start).Length > 1e-6:
+            edges.append(Part.LineSegment(previous, start))
         if (start-end).Length > 1e-6:
             edges.append(Part.Arc(start,mid,end))
         for edge in edges:
@@ -171,37 +172,26 @@ def panel(owner, name, label, z, depth):
 
 perimeter = [(0,-1.75,1.1),(152,-1.75,2.6),(152,65.25,2.6),(0,65.25,1.1)]
 base = body('Base', '底座')
-panel(base, 'FloorOutline', '底板', 0, 'Dims.FloorT')
-# The underside is flat through the middle. Leave USB tabs, test pads, feet and RF end clear.
-sk = profile(base, 'Bed', '托面轮廓', 'Dims.FloorT')
-polygon(sk, [(.4,.3),(122,.3),(122,14),(134,14),(134,50),(122,50),(122,63.2),(.4,63.2)])
-extrude(base, sk, '整面承托', 'Dims.FootH')
-sk = profile(base, 'UnderRelief', '板底避让轮廓', 'Dims.BoardZ')
-# Two open bays at the USB end include the rubber feet and nearby contacts.
-polygon(sk, [(-1,18),(10.4,18),(10.4,8),(24.8,8),(24.8,22),(15.2,22),
-             (15.2,26),(12.3,26),(12.3,36.7),(15.2,36.7),(15.2,45.5),(-1,45.5)])
-rectangle(sk,18,38.1,32.2,60.1)
-rectangle(sk,18.9,-1,31.5,5.9)
-rectangle(sk,2.0,50.6,6.2,56.1)
-circles(sk, [(4.7,61.3),(3.175,3.175),(14.53,54.31),(11.71,48.92),
-             (45.49,13.06),(36.17,49.20)], 3.2)
-extrude(base, sk, '脚垫与焊点避让', 'Dims.FootH', cut=True, down=True)
+panel(base, 'FloorOutline', '平底座', 0, 'Dims.BoardZ')
+# The full-width bed encloses all four foot seats.
+foot_centers = [(17.6,14.8),(25,45.5),(129.5,6.6),(131,58.2)]
+foot_diameter = 8
+seat_r = foot_diameter/2 + 2.5
+usb_rows = [centers[ref][1] for ref in ('J3','J4')]
+
+sk = profile(base, 'UnderRelief', '脚垫槽轮廓', 'Dims.BoardZ')
+circles(sk, foot_centers, 2*seat_r)
+extrude(base, sk, '脚垫槽', 'Dims.FootH', cut=True, down=True)
 round_feature(base, 'Pins', '定位销', 'Dims.BoardZ', locators, 'PinD', 'Dims.PinH')
 round_feature(base, 'Shafts', '螺杆过孔', 0, mounts, 'ThroughD', 'Dims.BoardZ', cut=True)
 round_feature(base, 'Seats', '螺头沉孔', 0, mounts, 'HeadClear', 'Dims.SeatD', cut=True)
-
-# Split the slot at the seam so the antenna can stay connected during assembly.
-nx, ny = centers['J5']
-sk = profile(base, 'FlexSill', '排线槽下沿轮廓', 'Dims.FloorT')
-rectangle(sk,nx-4.5,63.85,nx+4.5,65.25)
-extrude(base, sk, '排线槽下沿', 'Dims.FaceZ-Dims.FlexBelow-Dims.FloorT')
 
 lid = body('Cover', '上盖')
 panel(lid, 'RoofOutline', '顶板', 'Dims.Ceiling', 'Dims.RoofT')
 sk = profile(lid, 'Rim', '侧壁轮廓', 'Dims.Ceiling')
 rounded_outline(sk, perimeter + [(0,63.85,0),(150.4,63.85,1.1),
                                   (150.4,-.35,1.1),(0,-.35,0)])
-extrude(lid, sk, '三面侧壁', 'Dims.Ceiling-Dims.FloorT', down=True)
+extrude(lid, sk, '三面侧壁', 'Dims.Ceiling-Dims.BoardZ', down=True)
 # The central bearing surface reaches both long walls. Recess pockets split it
 # into connected rails wherever a connector, label or component occupies the PCB.
 sk = profile(lid, 'Lands', '承托框轮廓', 'Dims.Ceiling')
@@ -252,11 +242,12 @@ extrude(lid, sk, '接口与复位窗口', 'Dims.RoofT', cut=True, down=True)
 sk = profile(lid, 'OpenEdges', '按键轮廓', 'Dims.Height')
 rounded_outline(sk, [(107,-4,0),(107,-1.75,0),(109.1,-1.75,1),
                      (109.1,23,3),(135.5,23,3),(135.5,-1.75,1),(137.5,-1.75,0),(137.5,-4,0)])
-extrude(lid, sk, '按键开口', 'Dims.Height-Dims.FloorT', cut=True, down=True)
+extrude(lid, sk, '按键开口', 'Dims.Height-Dims.BoardZ', cut=True, down=True)
 
-sk = profile(lid, 'FlexSlot', '排线槽轮廓', 'Dims.FloorT')
+nx, ny = centers['J5']
+sk = profile(lid, 'FlexSlot', '排线槽轮廓', 'Dims.BoardZ')
 rectangle(sk,nx-4.8,63,nx+4.8,66)
-extrude(lid, sk, '天线排线槽', 'Dims.FaceZ+Dims.FlexAbove-Dims.FloorT', cut=True)
+extrude(lid, sk, '天线排线槽', 'Dims.FaceZ+Dims.FlexAbove-Dims.BoardZ', cut=True)
 
 # Top view, USB edge at X=0. Use the routed profile from 400861.GM1.
 board = body('Board', '开发板')
@@ -292,9 +283,9 @@ extrude(board, sk, '板厚', 'Dims.BoardT')
 
 # Estimate pad footprints from the underside photo; they sit on a continuous floor.
 feet = []
-for number, center in enumerate([(17.6,14.8),(25,45.5),(129.5,6.6),(131,58.2)],1):
+for number, center in enumerate(foot_centers,1):
     foot = body('Foot'+str(number), '脚垫'+str(number))
-    round_feature(foot, 'PadCircle'+str(number), '橡胶垫', 'Dims.FloorT', [center], 8, 'Dims.FootH')
+    round_feature(foot, 'PadCircle'+str(number), '橡胶垫', 'Dims.FloorT', [center], foot_diameter, 'Dims.FootH')
     feet.append(foot)
 
 screws = []
@@ -332,6 +323,11 @@ assert params.PilotDepth > params.Engage
 report = {'screw_pcb_radial_mm':.3, 'engagement_mm':float(params.Engage),
           'pilot_end_mm':float(params.PilotDepth)-float(params.Engage),
           'case_mm':[float(params.CaseL),float(params.CaseW),float(params.Height)]}
+# Check lateral placement tolerance around the estimated rubber feet.
+for x,y in foot_centers:
+    envelope = Part.makeCylinder(seat_r,float(params.FootH),V(x,y,float(params.FloorT)))
+    assert envelope.common(base.Shape).Volume < 1e-6, (x,y)
+report['foot_margin_checked_mm'] = seat_r-foot_diameter/2
 # Test access from above at installed contact centers. J3/J4 also require lateral access.
 windows = ['P'+str(i) for i in range(1,19) if i != 15]
 windows += ['SW'+str(i) for i in (1,2,3,4,6)] + ['LD'+str(i) for i in range(1,6)]
@@ -357,14 +353,22 @@ close(roof.common(lid.Shape).Volume,roof.Volume)
 tail = Part.makeBox(9,16,2.4,V(nx-4.5,ny-2,face_z-.4))
 roof = Part.makeBox(11,12,float(params.RoofT),V(nx-5.5,53,float(params.Ceiling)))
 close(roof.common(lid.Shape).Volume, roof.Volume)
-sill = Part.makeBox(9,1.4,3.8,V(nx-4.5,63.85,float(params.FloorT)))
-close(sill.common(base.Shape).Volume, sill.Volume)
+# Full wall opening down to the flat base, outside the PCB edge.
+slot = Part.makeBox(9.6,1.4,3.6,V(nx-4.8,63.85,float(params.BoardZ)))
+for shell in (base, lid):
+    assert slot.common(shell.Shape).Volume < 1e-6
+report['nfc_slot_height_mm'] = slot.BoundBox.ZLength
 assert Part.makeBox(4.6,4.25,1.2,V(139.6,55.6,face_z)).common(lid.Shape).Volume < 1e-6
 assert tail.common(base.Shape).Volume < 1e-6
-end_wall = Part.makeBox(1.5,12,14,V(150.45,50,float(params.FloorT)))
+seam = float(params.BoardZ)
+close(lid.Shape.BoundBox.ZMin, seam)
+for x,y,w,d in [(1.1,-1.75,148,1),(1.1,64.9,148,.35),(145,0,6,63),(0,1,.4,61)]:
+    strip = Part.makeBox(w,d,float(params.FootH),V(x,y,float(params.FloorT)))
+    close(strip.common(base.Shape).Volume, strip.Volume)
+end_wall = Part.makeBox(1.5,12,12,V(150.45,50,seam))
 close(end_wall.common(lid.Shape).Volume, end_wall.Volume)
 for access in (tail,
-               Part.makeBox(24,6,14,V(110.4,-4,float(params.FloorT)))):
+               Part.makeBox(24,6,12,V(110.4,-4,seam))):
     assert access.common(lid.Shape).Volume < 1e-6
 for left,right in pairs:
     x, y = centers[left]
@@ -408,13 +412,13 @@ check_mask = runpy.run_path(str(root/'scripts/check_contacts.py'))['check_mask']
 for item, height, side in [(base, float(params.BoardZ), 'GBS'), (lid, float(params.FaceZ), 'GTS')]:
     faces = [f for f in item.Shape.Faces if f.BoundBox.ZLength < 1e-6
              and abs(f.BoundBox.ZMin-height) < 1e-6]
-    report[side] = check_mask(side, faces, height)
+    report[side] = check_mask(side, faces, height, usb_rows)
     board_face = max((f for f in board.Shape.Faces if f.BoundBox.ZLength < 1e-6
                       and abs(f.BoundBox.ZMin-height) < 1e-6), key=lambda f:f.Area)
     area = sum(f.common(board_face).Area for f in faces)
     report[item.Name+'_bearing_mm2'] = round(area, 2)
     report[item.Name+'_bearing_percent'] = round(100*area/board_face.Area, 1)
-    assert area > 0
+    assert area > (8457.34 if item == base else 0)
 
 # Check that the paired support faces track the foot-height parameter.
 cell = params.getCellFromAlias('FootH')
@@ -424,6 +428,7 @@ close(float(params.FootH), 2.8)
 close(float(params.FloorT), 4.2)
 close(board.Shape.BoundBox.ZMin, 7.0)
 close(base.Shape.BoundBox.ZMax, 8.4)
+close(lid.Shape.BoundBox.ZMin, 7.0)
 close(doc.Pillars.Placement.Base.z - doc.PillarsPad.Length.Value, 8.6)
 params.set(cell, '2.6')
 doc.recompute()
