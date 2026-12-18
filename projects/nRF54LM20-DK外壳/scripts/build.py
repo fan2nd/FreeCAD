@@ -21,12 +21,14 @@ V = App.Vector
 with (root / 'references/400861_Pick_And_Place.csv').open(encoding='latin1') as source:
     centers = {r[0]: (float(r[4]), float(r[5])) for r in csv.reader(source)
                if len(r) == 8 and r[2] == 'TopLayer'}
-mounts = [centers['H' + str(i)] for i in (1, 3, 4, 6)]
-locators = [centers['H2'], centers['H5']]
+mount_refs = ('H1','H3','H5')
+pin_refs = ('H2','H4','H6')
+mounts = [centers[h] for h in mount_refs]
+locators = [centers[h] for h in pin_refs]
 params = doc.addObject('Spreadsheet::Sheet', 'Dims')
 params.Label = '外壳参数'
 rows = [
-    ('外壳高度', 19, 'Height', '含上盖'),
+    ('外壳高度', 20, 'Height', '含上盖'),
     ('最高排针高度', 9.906, 'HeaderH', 'P17 由官方板内模型量取'),
     ('针尖最小下沉', .4, 'TipMin', '向下整层确定底厚'),
     ('打印层高', .2, 'LayerH', '含首层'),
@@ -40,7 +42,7 @@ rows = [
     ('针尖下沉', '=Height-FaceZ-HeaderH', 'TipGap', '最高排针至壳面'),
     ('顶厚', '=Height-Ceiling', 'RoofT', '上盖外面朝下打印'),
     ('承压厚度', 1.2, 'SeatT', '螺丝头至板底'),
-    ('沉孔深', '=BoardZ-SeatT', 'SeatD', '底部平底沉孔'),
+    ('沉孔深', '=BoardZ-SeatT', 'SeatD', '至第一层桥接承压面'),
     ('螺丝直径', 2.6, 'ScrewD', 'HB2.6 平尾自攻'),
     ('螺丝头下长', 6, 'ScrewL', '按头下长计算，需实测'),
     ('头径', 4.5, 'HeadD', 'Vault 237CEAF2'),
@@ -49,15 +51,15 @@ rows = [
     ('导孔深', 4.2, 'PilotDepth', '由柱端向上盖内'),
     ('导孔直径', 2.1, 'PilotD', '试配初值'),
     ('螺杆过孔直径', 2.9, 'ThroughD', '底座'),
-    ('沉孔直径', 5.2, 'HeadClear', '平底'),
-    ('定位销直径', 2.9, 'PinD', 'H2、H5'),
+    ('沉孔直径', 5.2, 'HeadClear', '两层交错桥接'),
+    ('定位销直径', 2.9, 'PinD', '、'.join(pin_refs)),
     ('定位销高度', 1.4, 'PinH', '自板底起'),
-    ('外壳长度', 152, 'CaseL', '记录值，见轮廓草图'),
-    ('外壳宽度', 67, 'CaseW', '记录值，见轮廓草图'),
-    ('纸盒内长', 153, 'BoxL', '用户提供'),
-    ('纸盒内宽', 68, 'BoxW', '用户提供'),
+    ('外壳长度', 154, 'CaseL', '记录值，见轮廓草图'),
+    ('外壳宽度', 69, 'CaseW', '记录值，见轮廓草图'),
+    ('纸盒内长', 155, 'BoxL', '用户提供'),
+    ('纸盒内宽', 70, 'BoxW', '用户提供'),
     ('排线上净空', 2, 'FlexAbove', '板面至槽顶，设计值'),
-    ('纸盒内高', 20, 'BoxH', '用户提供'),
+    ('纸盒内高', 21, 'BoxH', '用户提供'),
 ]
 for col, label in zip('ABCD', ['参数', '数值', '单位', '说明']):
     params.set(col+'1', label)
@@ -170,11 +172,17 @@ def panel(owner, name, label, z, depth):
     return extrude(owner, sk, label, depth)
 
 
-perimeter = [(0,-1.75,1.1),(152,-1.75,2.6),(152,65.25,2.6),(0,65.25,1.1)]
+# Keep the USB end and inner walls fixed; center the extra width about the PCB.
+case_end = float(params.CaseL)
+front = (63.5-float(params.CaseW))/2
+back = 63.5-front
+perimeter = [(0,front,1.1),(case_end,front,2.6),(case_end,back,2.6),(0,back,1.1)]
 base = body('Base', '底座')
 panel(base, 'FloorOutline', '平底座', 0, 'Dims.BoardZ')
 # The full-width bed encloses all four foot seats.
-foot_centers = [(17.6,14.8),(25,45.5),(129.5,6.6),(131,58.2)]
+# Back photo, USB left: H4-H6 are at the top (low Y), H1-H3 at the bottom.
+# Rectified centers in PCB coordinates, left column then right, top to bottom.
+foot_centers = [(24.6,18.2),(17.4,48.3),(129.0,5.6),(128.7,57.0)]
 foot_diameter = 8
 seat_r = foot_diameter/2 + 2.5
 usb_rows = [centers[ref][1] for ref in ('J3','J4')]
@@ -183,8 +191,48 @@ sk = profile(base, 'UnderRelief', '脚垫槽轮廓', 'Dims.BoardZ')
 circles(sk, foot_centers, 2*seat_r)
 extrude(base, sk, '脚垫槽', 'Dims.FootH', cut=True, down=True)
 round_feature(base, 'Pins', '定位销', 'Dims.BoardZ', locators, 'PinD', 'Dims.PinH')
-round_feature(base, 'Shafts', '螺杆过孔', 0, mounts, 'ThroughD', 'Dims.BoardZ', cut=True)
 round_feature(base, 'Seats', '螺头沉孔', 0, mounts, 'HeadClear', 'Dims.SeatD', cut=True)
+
+
+def bridge_profile(sk, center, square):
+    """Clip the first slot to the counterbore, then close its ends on layer two."""
+    x,y = center
+    half = float(params.ThroughD)/2
+    radius = float(params.HeadClear)/2
+    assert radius > math.sqrt(2)*half
+    reach = half if square else math.sqrt(radius**2-half**2)
+    edges = []
+    for sign in (1,-1):
+        start = V(x-sign*reach,y-sign*half,0)
+        corner = V(x+sign*reach,y-sign*half,0)
+        end = V(x+sign*reach,y+sign*half,0)
+        line = sk.addGeometry(Part.LineSegment(start,corner))
+        sk.addConstraint(Sketcher.Constraint('Horizontal',line))
+        c = sk.addConstraint(Sketcher.Constraint('DistanceY',line,1,start.y))
+        dimension(sk, 'Constraints[%d]' % c, f'{y} - ({sign}) * Dims.ThroughD / 2')
+        if square:
+            side = sk.addGeometry(Part.LineSegment(corner,end))
+            sk.addConstraint(Sketcher.Constraint('Vertical',side))
+            c = sk.addConstraint(Sketcher.Constraint('DistanceX',side,1,corner.x))
+            dimension(sk, 'Constraints[%d]' % c, f'{x} + ({sign}) * Dims.ThroughD / 2')
+        else:
+            side = sk.addGeometry(Part.Arc(corner,V(x+sign*radius,y,0),end))
+            sk.addConstraint(Sketcher.Constraint('DistanceX',side,3,x))
+            sk.addConstraint(Sketcher.Constraint('DistanceY',side,3,y))
+            c = sk.addConstraint(Sketcher.Constraint('Radius',side,radius))
+            dimension(sk, 'Constraints[%d]' % c, 'Dims.HeadClear / 2')
+        edges.extend((line,side))
+    for i,edge in enumerate(edges):
+        sk.addConstraint(Sketcher.Constraint('Coincident',edges[i-1],2,edge,1))
+
+
+for index,(name,label) in enumerate([('BridgeSlot','桥接长槽'),('BridgeSquare','桥接方孔')]):
+    sk = profile(base,name,label+'轮廓', 'Dims.SeatD' if index==0 else 'Dims.SeatD+Dims.LayerH')
+    for center in mounts:
+        bridge_profile(sk,center,square=index==1)
+    extrude(base,sk,label,'Dims.LayerH',cut=True)
+round_feature(base, 'Shafts', '螺杆过孔', 'Dims.SeatD+2*Dims.LayerH', mounts, 'ThroughD',
+              'Dims.SeatT-2*Dims.LayerH', cut=True)
 
 lid = body('Cover', '上盖')
 panel(lid, 'RoofOutline', '顶板', 'Dims.Ceiling', 'Dims.RoofT')
@@ -197,7 +245,6 @@ extrude(lid, sk, '三面侧壁', 'Dims.Ceiling-Dims.BoardZ', down=True)
 sk = profile(lid, 'Lands', '承托框轮廓', 'Dims.Ceiling')
 polygon(sk, [(40.7,-.35),(109.1,-.35),(109.1,26.9),(115.4,26.9),
              (115.4,63.85),(40.7,63.85)])
-rectangle(sk, 5.0,-.35,11.0,5.0)
 rectangle(sk, 9.6,58.5,15.6,63.85)
 extrude(lid, sk, '一体承托框', 'Dims.Ceiling-Dims.FaceZ', down=True)
 round_feature(lid, 'Pillars', '固定柱', 'Dims.Ceiling', mounts, 6, 'Dims.Ceiling-Dims.FaceZ', down=True)
@@ -228,8 +275,10 @@ for left, right in pairs + [(ref,ref) for ref in ('P14','P16','P17','P18')]:
 extrude(lid, sk, '排针与跳线窗口', 'Dims.RoofT', cut=True, down=True)
 
 sk = profile(lid, 'Access', '操作窗口轮廓', 'Dims.Height')
-rounded_outline(sk, [(-2,6.2,0),(0,6.2,0),(0,8.2,1),
-                     (10.1,8.2,1.2),(10.1,16.4,1.2),(0,16.4,1),(0,18.4,0),(-2,18.4,0)])
+# The H4 locating pin ends inside the PCB, leaving the space above it free.
+rounded_outline(sk, [(-2,-1,0),(0,-1,0),(0,2.7,2.2),
+                     (10.1,2.7,2),(10.1,9.5,1.5),(15,9.5,3.4),
+                     (15,17.8,4.9),(0,17.8,.8),(0,20,0),(-2,20,0)])
 window(sk, 11.6, -.3, 20.0, 7.9, 1.0)
 window(sk, 21.6, -.3, 28.9, 5.8, 1.0)
 window(sk, 23.1, 8.5, 28.5, 12.8, 1.0)
@@ -240,13 +289,13 @@ circles(sk, [(x,y)], 10.0)
 extrude(lid, sk, '接口与复位窗口', 'Dims.RoofT', cut=True, down=True)
 
 sk = profile(lid, 'OpenEdges', '按键轮廓', 'Dims.Height')
-rounded_outline(sk, [(107,-4,0),(107,-1.75,0),(109.1,-1.75,1),
-                     (109.1,23,3),(135.5,23,3),(135.5,-1.75,1),(137.5,-1.75,0),(137.5,-4,0)])
+rounded_outline(sk, [(107,-4,0),(107,front,0),(109.1,front,1),
+                     (109.1,23,3),(135.5,23,3),(135.5,front,1),(137.5,front,0),(137.5,-4,0)])
 extrude(lid, sk, '按键开口', 'Dims.Height-Dims.BoardZ', cut=True, down=True)
 
 nx, ny = centers['J5']
 sk = profile(lid, 'FlexSlot', '排线槽轮廓', 'Dims.BoardZ')
-rectangle(sk,nx-4.8,63,nx+4.8,66)
+rectangle(sk,nx-4.8,63,nx+4.8,back+1)
 extrude(lid, sk, '天线排线槽', 'Dims.FaceZ+Dims.FlexAbove-Dims.BoardZ', cut=True)
 
 # Top view, USB edge at X=0. Use the routed profile from 400861.GM1.
@@ -323,7 +372,32 @@ assert params.PilotDepth > params.Engage
 report = {'screw_pcb_radial_mm':.3, 'engagement_mm':float(params.Engage),
           'pilot_end_mm':float(params.PilotDepth)-float(params.Engage),
           'case_mm':[float(params.CaseL),float(params.CaseW),float(params.Height)]}
+# Verify the cross sections inside the printed layers and the actual head contact.
+layer = float(params.LayerH)
+seat = float(params.SeatD)
+clearance = float(params.HeadClear)/2
+half = float(params.ThroughD)/2
+head = float(params.HeadD)/2
+assert float(params.SeatT) > 2*layer
+def caps(r):
+    return 2*(r*r*math.acos(half/r)-half*math.sqrt(r*r-half*half))
+
+for x,y in mounts:
+    for offset,expected in enumerate([0, caps(clearance), math.pi*clearance**2-4*half**2,
+                                      math.pi*(clearance**2-half**2)]):
+        z = seat+(offset-0.5)*layer
+        face = Part.Face(Part.Wire([Part.makeCircle(clearance,V(x,y,z))]))
+        close(face.common(base.Shape).Area,expected)
+    contact = Part.Face(Part.Wire([Part.makeCircle(head,V(x,y,seat))]))
+    close(contact.common(base.Shape).Area,caps(head))
+report['head_bearing_mm2'] = caps(head)
+report['bridge_planes_mm'] = [seat+i*layer for i in range(3)]
 # Check lateral placement tolerance around the estimated rubber feet.
+# Check the photographed handedness independently of the shared seat/foot geometry.
+near_h4, near_h1 = foot_centers[:2]
+assert near_h4[0] > near_h1[0] and near_h4[1] < near_h1[1]
+for pt, ref in zip(foot_centers, ('H4','H1','H6','H3')):
+    assert min(('H1','H3','H4','H6'), key=lambda h: math.dist(pt, centers[h])) == ref
 for x,y in foot_centers:
     envelope = Part.makeCylinder(seat_r,float(params.FootH),V(x,y,float(params.FloorT)))
     assert envelope.common(base.Shape).Volume < 1e-6, (x,y)
@@ -337,6 +411,25 @@ for ref in windows:
     radius = 2.4 if ref.startswith('SW') else .5
     tool = Part.makeCylinder(radius, 16, V(x,y,float(params.FaceZ)))
     assert tool.common(lid.Shape).Volume < 1e-6, ref
+# A finger can approach SW6 from the open USB edge or over the former H4 boss.
+rx, ry = centers['SW6']
+hx, hy = centers['H4']
+for gauge in (Part.makeCylinder(6.6,12,V(rx-2.6,ry-.6,float(params.FaceZ)+2.5)),
+              Part.makeBox(10,13,12,V(-1,4,float(params.FaceZ))),
+              Part.makeCylinder(1.8,12,V(hx,hy,float(params.FaceZ)))):
+    assert gauge.common(lid.Shape).Volume < 1e-6
+report['reset_probe_diameter_mm'] = 13.2
+report['screw_positions'] = mount_refs
+report['pin_positions'] = pin_refs
+for x,y in locators:
+    pin = Part.makeCylinder(float(params.PinD)/2,float(params.PinH),V(x,y,float(params.BoardZ)))
+    close(pin.common(base.Shape).Volume,pin.Volume)
+    close(pin.distToShape(board.Shape)[0],.15)
+    close(board.Shape.BoundBox.ZMax-pin.BoundBox.ZMax,.2)
+for x,y in mounts:
+    sleeve = Part.makeCylinder(2.5,float(params.Engage),V(x,y,float(params.FaceZ)))
+    bore = Part.makeCylinder(float(params.PilotD)/2,float(params.Engage),V(x,y,float(params.FaceZ)))
+    close(sleeve.common(lid.Shape).Volume,sleeve.Volume-bore.Volume)
 for ref in ('J3','J4'):
     x,y = centers[ref]
     tunnel = Part.makeBox(17,12,float(params.UsbH),V(-7,y-6,float(params.FaceZ)))
@@ -354,7 +447,7 @@ tail = Part.makeBox(9,16,2.4,V(nx-4.5,ny-2,face_z-.4))
 roof = Part.makeBox(11,12,float(params.RoofT),V(nx-5.5,53,float(params.Ceiling)))
 close(roof.common(lid.Shape).Volume, roof.Volume)
 # Full wall opening down to the flat base, outside the PCB edge.
-slot = Part.makeBox(9.6,1.4,3.6,V(nx-4.8,63.85,float(params.BoardZ)))
+slot = Part.makeBox(9.6,back-63.85,3.6,V(nx-4.8,63.85,float(params.BoardZ)))
 for shell in (base, lid):
     assert slot.common(shell.Shape).Volume < 1e-6
 report['nfc_slot_height_mm'] = slot.BoundBox.ZLength
@@ -362,10 +455,10 @@ assert Part.makeBox(4.6,4.25,1.2,V(139.6,55.6,face_z)).common(lid.Shape).Volume 
 assert tail.common(base.Shape).Volume < 1e-6
 seam = float(params.BoardZ)
 close(lid.Shape.BoundBox.ZMin, seam)
-for x,y,w,d in [(1.1,-1.75,148,1),(1.1,64.9,148,.35),(145,0,6,63),(0,1,.4,61)]:
+for x,y,w,d in [(1.1,front,148,.8),(1.1,back-.8,148,.8),(145,0,case_end-146,63),(0,1,.4,61)]:
     strip = Part.makeBox(w,d,float(params.FootH),V(x,y,float(params.FloorT)))
     close(strip.common(base.Shape).Volume, strip.Volume)
-end_wall = Part.makeBox(1.5,12,12,V(150.45,50,seam))
+end_wall = Part.makeBox(case_end-150.5,12,12,V(150.45,50,seam))
 close(end_wall.common(lid.Shape).Volume, end_wall.Volume)
 for access in (tail,
                Part.makeBox(24,6,12,V(110.4,-4,seam))):
@@ -425,15 +518,15 @@ cell = params.getCellFromAlias('FootH')
 params.set(cell, '2.8')
 doc.recompute()
 close(float(params.FootH), 2.8)
-close(float(params.FloorT), 4.2)
-close(board.Shape.BoundBox.ZMin, 7.0)
-close(base.Shape.BoundBox.ZMax, 8.4)
-close(lid.Shape.BoundBox.ZMin, 7.0)
-close(doc.Pillars.Placement.Base.z - doc.PillarsPad.Length.Value, 8.6)
+close(float(params.FloorT), 5.2)
+close(board.Shape.BoundBox.ZMin, 8.0)
+close(base.Shape.BoundBox.ZMax, 9.4)
+close(lid.Shape.BoundBox.ZMin, 8.0)
+close(doc.Pillars.Placement.Base.z - doc.PillarsPad.Length.Value, 9.6)
 params.set(cell, '2.6')
 doc.recompute()
-close(board.Shape.BoundBox.ZMin, 7.0)
-close(doc.Pillars.Placement.Base.z - doc.PillarsPad.Length.Value, 8.6)
+close(board.Shape.BoundBox.ZMin, 8.0)
+close(doc.Pillars.Placement.Base.z - doc.PillarsPad.Length.Value, 9.6)
 assert not [obj.Name for obj in doc.Objects if 'Invalid' in obj.State]
 for item in (base, lid):
     shape = item.Shape.copy()
@@ -469,7 +562,7 @@ for item in parts:
 def shot(name):
     Gui.updateGui()
     loop = QtCore.QEventLoop()
-    QtCore.QTimer.singleShot(450,loop.quit)
+    QtCore.QTimer.singleShot(1500,loop.quit)
     loop.exec_()
     view.fitAll()
     QtCore.QTimer.singleShot(300,loop.quit)
@@ -497,6 +590,12 @@ for foot in feet:
 view.setCameraOrientation(App.Rotation().Q)
 Gui.updateGui()
 shot('板位')
+for item in [base,lid]+screws:
+    item.Visibility = False
+view.setCameraOrientation(App.Rotation(V(1,0,0),180).Q)
+shot('板底脚垫')
+for item in [base,lid]+screws:
+    item.Visibility = True
 board.Visibility = False
 for foot in feet:
     foot.Visibility = False
