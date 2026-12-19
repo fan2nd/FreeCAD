@@ -23,7 +23,9 @@ with (root / 'references/400861_Pick_And_Place.csv').open(encoding='latin1') as 
                if len(r) == 8 and r[2] == 'TopLayer'}
 mount_refs = ('H1','H3','H5')
 pin_refs = ('H2','H4','H6')
-mounts = [centers[h] for h in mount_refs]
+board_mounts = [centers[h] for h in mount_refs]
+corner_mounts = [(150,4.3),(150,59.2)]
+mounts = board_mounts + corner_mounts
 locators = [centers[h] for h in pin_refs]
 params = doc.addObject('Spreadsheet::Sheet', 'Dims')
 params.Label = '外壳参数'
@@ -32,13 +34,21 @@ rows = [
     ('最高排针高度', 9.906, 'HeaderH', 'P17 由官方板内模型量取'),
     ('针尖最小下沉', .4, 'TipMin', '向下整层确定底厚'),
     ('打印层高', .2, 'LayerH', '含首层'),
+    ('脚垫直径', 8, 'FootD', '照片估算，待实测'),
+    ('脚垫单边余量', 1.5, 'FootGap', '设计值，待试装'),
+    ('围框内径', '=FootD+2*FootGap', 'FootID', '脚垫避让'),
+    ('围框外径', '=FootID+2*Wall', 'FootOD', '与侧壁等厚'),
     ('脚垫高度', 2.6, 'FootH', '实测'),
     ('板厚', 1.6, 'BoardT', '官方标称'),
-    ('脚垫支撑高度', '=floor((Height-FootH-BoardT-HeaderH-TipMin)/LayerH)*LayerH', 'FloorT', '底座外面为零'),
-    ('板底高度', '=FloorT+FootH', 'BoardZ', '底座分型面'),
+    ('板底高度', '=floor((Height-BoardT-HeaderH-TipMin)/LayerH)*LayerH', 'BoardZ', '底座分型面'),
+    ('脚垫底面高度', '=BoardZ-FootH', 'FootZ', '相对外底面，脚垫悬空'),
     ('板面高度', '=BoardZ+BoardT', 'FaceZ', '上盖柱端面'),
-    ('壁厚', 1.2, 'Wall', '上下板厚驱动值，侧壁及筋宽由重建时的草图确定'),
-    ('USB 净高', 4.0, 'UsbH', '板面至左端挡边下沿'),
+    ('壁厚', 1.2, 'Wall', '上下板厚驱动值，侧壁由重建时的草图确定'),
+    ('按键窗右移', 1.5, 'KeyShift', '相对原左边 X=109.1，重建时生成'),
+    ('支撑筋宽', .8, 'RibW', '承托、柱根筋及排针围壁，重建时生成'),
+    ('USB 净高', 4, 'UsbH', '板面至侧窗顶部，实测接口高 3.2 mm'),
+    ('USB 净宽', 10, 'UsbW', '实测接口宽 9 mm，两侧各留 0.5 mm，重建时生成'),
+    ('围壁净空', 4.0, 'RimGap', '辅助窗和开关净空，排针围壁局部避让'),
     ('盖内高度', '=Height-Wall', 'Ceiling', '相对底座外面'),
     ('针尖下沉', '=Height-FaceZ-HeaderH', 'TipGap', '最高排针至壳面'),
     ('顶厚', '=Wall', 'RoofT', '上盖外面朝下打印'),
@@ -182,36 +192,49 @@ back = 63.5-front
 perimeter = [(0,front,1.1),(case_end,front,2.6),(case_end,back,2.6),(0,back,1.1)]
 base = body('Base', '底座')
 wall = float(params.Wall)
+rib_width = float(params.RibW)
 low,high = front+wall,back-wall
 end_inner = case_end-wall
 near,far = centers['H5'][1],centers['H1'][1]
 mid = (near+far)/2
 base_depth = 'Dims.BoardZ-Dims.Wall'
 cover_depth = 'Dims.Ceiling-Dims.FaceZ'
-short_depth = 'Dims.Ceiling-Dims.FaceZ-Dims.UsbH'
+short_depth = 'Dims.Ceiling-Dims.FaceZ-Dims.RimGap'
 
 
-def ribs(owner, name, label, lines, depth):
+def ribs(owner, name, label, lines, depth, width=rib_width):
     """Extrude a set of nonintersecting strips from the inside of the print bed."""
     sk = profile(owner,name,label+'轮廓','Dims.Wall' if owner == base else 'Dims.Ceiling')
     for x1,y1,x2,y2 in lines:
-        scale = wall/(2*math.hypot(x2-x1,y2-y1))
+        scale = width/(2*math.hypot(x2-x1,y2-y1))
         dx,dy = (y1-y2)*scale,(x2-x1)*scale
         polygon(sk,[(x1+dx,y1+dy),(x1-dx,y1-dy),(x2-dx,y2-dy),(x2+dx,y2+dy)])
     return extrude(owner,sk,label,depth,down=owner != base)
 
 
-def braces(owner, depth):
-    # Three rays per mount. Start inside the post, outside the screw clearance.
-    straight, diagonal = [], []
-    for x,y in mounts:
+def lid_braces(owner):
+    """Pad the lid's triangular gussets from its inner panel."""
+    radius = float(params.BossD)/2
+    height = float(params.Ceiling)-float(params.FaceZ)
+    for index,(x,y) in enumerate(mounts,1):
         sign = 1 if y > mid else -1
-        end = (high if sign>0 else low) + sign*.5
-        straight.append((x,y,x,end))
-        for side in (-1,1):
-            diagonal.append((x+side*1.0,y+sign*2.0,x+side*abs(end-y)*.5,end))
-    ribs(owner,owner.Name+'Ties','柱根直筋',straight,depth)
-    ribs(owner,owner.Name+'Braces','柱根斜筋',diagonal,depth)
+        outward = (high-y if sign>0 else y-low)+.4
+        # H3 and H5 meet the header rims. Corner posts meet the end wall.
+        along_y = [(sign,outward,height)]
+        if (x,y) not in (centers['H3'],centers['H5']):
+            along_y.append((-sign,6,height-rim_gap))
+        along_x = [(-1,6,height-rim_gap)]
+        if (x,y) not in corner_mounts and (x,y) != centers['H3']:
+            along_x.append((1,6,height-rim_gap))
+        for axis,arms,direction in [('X',along_x,V(1,0,0)),('Y',along_y,V(0,1,0))]:
+            normal = direction.cross(V(0,0,1))
+            sk = profile(owner,owner.Name+'Gusset'+axis+str(index),'三角筋轮廓','Dims.Ceiling')
+            sk.Placement = App.Placement(V(x,y,sk.Placement.Base.z)-normal*(rib_width/2),
+                                         App.Rotation(direction,V(0,0,1),normal,'XYZ'))
+            for side,reach,rise in arms:
+                root_x = side*(radius-.12)
+                polygon(sk,[(root_x,0),(side*reach,0),(root_x,-rise)])
+            extrude(owner,sk,'三角筋 '+axis+str(index),rib_width)
 
 
 panel(base,'FloorOutline','底板',0,'Dims.Wall')
@@ -222,25 +245,36 @@ extrude(base,sk,'底座边框',base_depth)
 # Back photo, USB left: H4-H6 are at the top (low Y), H1-H3 at the bottom.
 # Rectified centers in PCB coordinates, left column then right, top to bottom.
 foot_centers = [(24.6,18.2),(17.4,48.3),(129.0,5.6),(128.7,57.0)]
-foot_diameter = 8
-seat_r = foot_diameter/2 + 2.5
+foot_diameter = float(params.FootD)
+seat_r = float(params.FootID)/2
 usb_rows = [centers[ref][1] for ref in ('J3','J4')]
 
-# Circular rims support the board. The crossed ribs below stop at the rubber contact plane.
-round_feature(base,'FootRims','脚垫围框','Dims.Wall',foot_centers,2*(seat_r+wall),base_depth)
-round_feature(base,'FootCores','脚垫内腔','Dims.BoardZ',foot_centers,2*seat_r,base_depth,cut=True,down=True)
+# Open the circular recesses after all rails so no rib crosses a foot.
+round_feature(base,'FootRims','脚垫围框','Dims.Wall',foot_centers,'FootOD',base_depth)
 round_feature(base,'PostSeats','沉孔柱','Dims.Wall',mounts,'SeatOD',base_depth)
 round_feature(base,'PinSeats','定位柱座','Dims.Wall',locators,6,base_depth)
-ribs(base,'LongRails','纵向承托',[(.8,y,case_end-.8,y) for y in (near,mid,far)],base_depth)
+# Change rail alignment inside the circular cutouts, keeping each end
+# centered on the corresponding corner post and continuous across X=143.
+long_rails = [(.8,mid,case_end-.8,mid)]
+for row,(fx,fy),(cx,cy) in zip((near,far),foot_centers[2:],corner_mounts):
+    long_rails.extend([(.8,row,fx-wall,row),(fx+wall,cy,cx,cy)])
+ribs(base,'LongRails','纵向承托',long_rails,base_depth)
+# H1 enters the foot ring on the post axis. Continue from the ring center
+# toward the middle rail, leaving the inside of the ring clear.
+h1x,h1y = centers['H1']
+left_far_x,left_far_y = foot_centers[1]
+post_rails = [(h1x,h1y,h1x,left_far_y),
+              (centers['H3'][0],far,centers['H3'][0],mid),
+              (centers['H5'][0],near,centers['H5'][0],high+.4),
+              (*corner_mounts[0],*corner_mounts[1])]
+ribs(base,'PostRails','柱间直筋',post_rails,base_depth)
+left_near_x = foot_centers[0][0]
 ribs(base,'CrossRails','横向承托',[
-    (8,low-.4,8,near),(24.6,near,24.6,mid),(17.4,mid,17.4,far),
-    (44,near,44,high+.4),(76,low-.4,76,high+.4),(106,low-.4,106,mid),
-    (113.1,mid,113.1,far),(129,near,129,far),(143,low-.4,143,high+.4),
-    (2.7,near,2.7,far),(6.7,near,6.7,far)],base_depth)
-braces(base,base_depth)
-round_feature(base,'FootRecess','脚垫避让','Dims.BoardZ',foot_centers,2*seat_r,'Dims.FootH',cut=True,down=True)
-ribs(base,'FootBars','脚垫横筋',[(x-7,y,x+7,y) for x,y in foot_centers],'Dims.FloorT-Dims.Wall')
-ribs(base,'FootCross','脚垫纵筋',[(x,y-7,x,y+7) for x,y in foot_centers],'Dims.FloorT-Dims.Wall')
+    (8,low-.4,8,near),(left_near_x,near,left_near_x,mid),
+    (left_far_x,left_far_y,left_far_x,mid),
+    (76,low-.4,76,high+.4),(106,low-.4,106,mid),
+    (129,near,129,far),(6.656,near,6.656,far)],base_depth)
+round_feature(base,'FootRecess','脚垫避让','Dims.BoardZ',foot_centers,'FootID',base_depth,cut=True,down=True)
 round_feature(base, 'Pins', '定位销', 'Dims.BoardZ', locators, 'PinD', 'Dims.PinH')
 round_feature(base, 'Seats', '螺头沉孔', 0, mounts, 'HeadClear', 'Dims.SeatD', cut=True)
 
@@ -291,29 +325,37 @@ sk = profile(lid, 'Rim', '侧壁轮廓', 'Dims.Ceiling')
 rounded_outline(sk,perimeter+[(0,high,0),(end_inner,high,1.4),(end_inner,low,1.4),(0,low,0)])
 extrude(lid,sk,'三面侧壁','Dims.Ceiling-Dims.BoardZ',down=True)
 # Full-height left wall, with separate apertures cut normal to the board edge.
-ribs(lid,'UsbLip','接口端壁',[(wall/2,low-.2,wall/2,high+.2)],cover_depth)
+ribs(lid,'UsbLip','接口端壁',[(wall/2,low-.2,wall/2,high+.2)],cover_depth,width=wall)
 sk = profile(lid,'SidePorts','侧面接口轮廓','Dims.FaceZ')
 sk.Placement = App.Placement(sk.Placement.Base,App.Rotation(V(1,1,1),120))
 usb_height = float(params.UsbH)
 y4,y3 = sorted(usb_rows)
-rounded_outline(sk,[(y4-6,-1,0),(y4+6,-1,0),(y4+6,usb_height,1.1),(y4-6,usb_height,1.1)])
-# Raise the divider over R23. Its outer pad reaches the left end wall.
-rounded_outline(sk,[(y3-6,-1,0),(63.4,-1,0),(63.4,usb_height,.6),
-                    (52.4,usb_height,.6),(52.4,1.6,.8),(y3+6,1.6,.8),
-                    (y3+6,usb_height,1.1),(y3-6,usb_height,1.1)])
+usb_half = float(params.UsbW)/2
+usb_radius = 1.1
+rim_gap = float(params.RimGap)
+divider_end = 16.9
+assert y4-usb_half-divider_end >= wall
+assert y3-y4-2*usb_half >= wall
+def usb_top(y):
+    return [(y+usb_half,usb_height,usb_radius),(y-usb_half,usb_height,usb_radius)]
+
+rounded_outline(sk,[(y4-usb_half,-1,0),(y4+usb_half,-1,0),*usb_top(y4)])
+# Retain the SW5 roof and R23 clearance independently of the taller sockets.
+rounded_outline(sk,[(y3-usb_half,-1,0),(63.4,-1,0),(63.4,rim_gap,.6),
+                    (52.4,rim_gap,.6),(52.4,1.6,.8),(y3+usb_half,1.6,.8),
+                    *usb_top(y3)])
 extrude(lid,sk,'双 USB-C 与电源开关','Dims.Wall',cut=True)
 
-# Place the bearing ribs in clear board areas, between the socket collars.
-ribs(lid,'Lands','排针承托筋',[(41,near,107,near),(41,far,115,far)],cover_depth)
-ribs(lid,'RailLinks','承托连接筋',[(48.4,low-.4,48.4,near),
-     (77.95,33,77.95,high+.4),(106,low-.4,106,near)],cover_depth)
 round_feature(lid,'Pillars','固定柱','Dims.Ceiling',mounts,'BossD',cover_depth,down=True)
-braces(lid,cover_depth)
 # Trim near the two adjacent header pad rows.
 sk = profile(lid,'Relief','柱边避让轮廓','Dims.FaceZ')
 rectangle(sk,39.5,7.6,47.5,17.8)
 rectangle(sk,79.1,45.7,116.0,55.9)
 extrude(lid,sk,'焊盘避让',cover_depth,cut=True)
+lid_braces(lid)
+# Outside the right edge the lid spans the PCB thickness with an integral clearance sleeve.
+round_feature(lid,'CornerSeat','缺口对接柱','Dims.FaceZ',corner_mounts,'BossD','Dims.BoardT',down=True)
+round_feature(lid,'CornerBore','缺口过孔','Dims.BoardZ',corner_mounts,'ThroughD','Dims.BoardT',cut=True)
 round_feature(lid, 'Pilots', '自攻导孔', 'Dims.FaceZ', mounts, 'PilotD', 'Dims.PilotDepth', cut=True)
 
 # Each 2x2 header shares its row with the adjacent 2x10 or 2x13 header.
@@ -329,7 +371,7 @@ for left, right in pairs + [(ref,ref) for ref in ('P14','P16')]:
     header_windows.append((x-header_cols[left]*1.27-.8,y-dy,
                            end_x+header_cols[right]*1.27+.8,y+dy,1.1))
 
-aux_windows = [(23.1,8.5,28.5,12.8,1),(116.9,53.6,132.4,63.3,1.2),
+aux_windows = [(116.9,53.6,132.4,63.3,1.2),
                (117,41.7,128.4,50.9,1.6)]
 # The outside and cut profiles share the same arc centers. Close pairs fuse
 # at their edges. Keep their outer contours in separate sketches.
@@ -338,46 +380,55 @@ def offset_window(sk, rect, offset):
     x0,y0,x1,y1,r = rect
     window(sk,x0-offset,y0-offset,x1+offset,y1+offset,r+offset)
 
-for suffix,group in [('A',header_windows),('B',aux_windows)]:
+collars = [('A',header_windows,rib_width),('B',aux_windows,wall)]
+for suffix,group,thickness in collars:
     sk = profile(lid,'Collar'+suffix,'围壁外轮廓 '+suffix,'Dims.Ceiling')
     for rect in group:
-        offset_window(sk,rect,wall)
-    extrude(lid,sk,'接口围壁 '+suffix,short_depth,down=True)
+        offset_window(sk,rect,thickness)
+    extrude(lid,sk,'接口围壁 '+suffix,cover_depth if group is header_windows else short_depth,down=True)
 
 round_feature(lid,'RfCollar','射频围壁','Dims.Ceiling',[centers['J1']],10+2*wall,short_depth,down=True)
+key_left = 109.1 + float(params.KeyShift)
+key_right = key_left + 26.4
+def key_top(offset):
+    return [(key_left-offset,23+offset,3+offset),(key_right+offset,23+offset,3+offset)]
+
 sk = profile(lid,'KeyRim','按键围壁轮廓','Dims.Ceiling')
-rounded_outline(sk,[(109.1-wall,low-.3,0),(109.1-wall,23+wall,3+wall),
-                    (135.5+wall,23+wall,3+wall),(135.5+wall,low-.3,0)])
+rounded_outline(sk,[(key_left-wall,low-.3,0),*key_top(wall),(key_right+wall,low-.3,0)])
 extrude(lid,sk,'按键围壁',short_depth,down=True)
-# Open the entire corner to both edges. Step below LD5 so its window stays separate.
-def reset_debug_path(offset):
-    return [(29.1+offset,5.8+offset,1+offset),
-            (21.2+offset,5.8+offset,1.4-offset),
-            (21.2+offset,7.9+offset,.7+offset),
-            (15+offset,7.9+offset,2.5-offset),
-            (15+offset,17.8+offset,4.9+offset)]
+# One concentric sweep surrounds SW6, P13, J2 and LD5.
+corner_x, corner_y, corner_r = 29.1, 17.8, 7.5
+def reset_debug_corner(offset):
+    return (corner_x+offset, corner_y+offset, corner_r+offset)
 
 sk = profile(lid,'ResetRim','复位与调试围壁轮廓','Dims.Ceiling')
-rounded_outline(sk,[(0,low-.3,0),(29.1+wall,low-.3,0),
-                    *reset_debug_path(wall),(0,17.8+wall,0)])
+rounded_outline(sk,[(0,low-.3,0),(corner_x+wall,low-.3,0),
+                    reset_debug_corner(wall),(0,corner_y+wall,0)])
 extrude(lid,sk,'复位与调试围壁',short_depth,down=True)
 
-opening_depth = 'Dims.Height-Dims.FaceZ-Dims.UsbH'
+opening_depth = 'Dims.Height-Dims.FaceZ'
 sk = profile(lid,'PortRows','排针与接口内轮廓','Dims.Height')
 for rect in outlines:
     offset_window(sk,rect,0)
 circles(sk,[centers['J1']],10)
 extrude(lid,sk,'排针与接口开窗',opening_depth,cut=True,down=True)
+# Preserve the full top outline but lift only the wall feet over mask apertures.
+# P6: R51/R44, P4: R32, P16: exposed pad below the jumper.
+rim_reliefs = [(39.2,46.7,41.1,49.2),(114.8,47.1,116.8,49.1),(20.3,55.2,22.7,57)]
+sk = profile(lid,'HeaderRelief','窗脚避让轮廓','Dims.FaceZ')
+for rect in rim_reliefs:
+    rectangle(sk,*rect)
+extrude(lid,sk,'窗脚避让','Dims.RimGap',cut=True)
 sk = profile(lid,'Access','复位与调试入口轮廓','Dims.Height')
 # Keep a rounded divider between RESET and J4.
 rounded_outline(sk,[(-2,front-2,0),(31,front-2,0),(31,front,0),
-                    (29.1,front,1),*reset_debug_path(0),
-                    (1.65,17.8,.45),(1.65,16.9,.45),(-2,16.9,0)])
+                    (corner_x,front,2),reset_debug_corner(0),
+                    (1.65,corner_y,.45),(1.65,divider_end,.45),(-2,divider_end,0)])
 extrude(lid,sk,'复位与调试共窗','Dims.Height-Dims.BoardZ',cut=True,down=True)
 
 sk = profile(lid, 'OpenEdges', '按键轮廓', 'Dims.Height')
-rounded_outline(sk, [(107,-4,0),(107,front,0),(109.1,front,1),
-                     (109.1,23,3),(135.5,23,3),(135.5,front,1),(137.5,front,0),(137.5,-4,0)])
+rounded_outline(sk, [(key_left-2,-4,0),(key_left-2,front,0),(key_left,front,1),
+                     *key_top(0),(key_right,front,1),(key_right+2,front,0),(key_right+2,-4,0)])
 extrude(lid, sk, '按键开口', 'Dims.Height-Dims.BoardZ', cut=True, down=True)
 
 nx, ny = centers['J5']
@@ -414,14 +465,14 @@ route((56693,25000),(394,25000))
 route((394,25000),(0,24606),(394,24606))
 route((0,24606),(0,394))
 route((0,394),(394,0),(394,394))
-circles(sk, mounts+locators, 3.2)
+circles(sk, board_mounts+locators, 3.2)
 extrude(board, sk, '板厚', 'Dims.BoardT')
 
-# Estimate pad footprints from the underside photo; they sit on a continuous floor.
+# Estimate pad footprints from the underside photo; the rubber feet hang below the PCB.
 feet = []
 for number, center in enumerate(foot_centers,1):
     foot = body('Foot'+str(number), '脚垫'+str(number))
-    round_feature(foot, 'PadCircle'+str(number), '橡胶垫', 'Dims.FloorT', [center], foot_diameter, 'Dims.FootH')
+    round_feature(foot, 'PadCircle'+str(number), '橡胶垫', 'Dims.FootZ', [center], 'FootD', 'Dims.FootH')
     feet.append(foot)
 
 screws = []
@@ -445,8 +496,14 @@ for i, item in enumerate(parts):
 def close(a, b):
     assert abs(a-b) < 1e-5, (a,b)
 
-for screw in screws:
-    close(screw.Shape.distToShape(board.Shape)[0], .3)
+corner_gaps = []
+for screw,position in zip(screws,mounts):
+    gap = screw.Shape.distToShape(board.Shape)[0]
+    if position in corner_mounts:
+        assert gap > 2
+        corner_gaps.append(gap)
+    else:
+        close(gap,.3)
     close(screw.Shape.BoundBox.ZMax-board.Shape.BoundBox.ZMax, 3.2)
     close(screw.Shape.BoundBox.ZMin, float(params.SeatD)-float(params.HeadH))
 for item in (base, lid):
@@ -485,9 +542,17 @@ near_h4, near_h1 = foot_centers[:2]
 assert near_h4[0] > near_h1[0] and near_h4[1] < near_h1[1]
 for pt, ref in zip(foot_centers, ('H4','H1','H6','H3')):
     assert min(('H1','H3','H4','H6'), key=lambda h: math.dist(pt, centers[h])) == ref
-for x,y in foot_centers:
-    envelope = Part.makeCylinder(seat_r,float(params.FootH),V(x,y,float(params.FloorT)))
-    assert envelope.common(base.Shape).Volume < 1e-6, (x,y)
+for (x,y),foot in zip(foot_centers,feet):
+    height = float(params.BoardZ)-wall
+    origin = V(x,y,wall)
+    cavity = Part.makeCylinder(seat_r,height,origin)
+    assert cavity.common(base.Shape).Volume < 1e-6
+    ring = Part.makeCylinder(seat_r+wall,height,origin).cut(cavity)
+    close(ring.common(base.Shape).Volume,ring.Volume)
+    floor = Part.makeCylinder(seat_r,wall,V(x,y,0))
+    close(floor.common(base.Shape).Volume,floor.Volume)
+    close(foot.Shape.BoundBox.ZMin-wall,4.2)
+report['foot_floor_gap_mm'] = float(params.FootZ)-wall
 report['foot_margin_checked_mm'] = seat_r-foot_diameter/2
 # Test access from above at installed contact centers. J3/J4 also require lateral access.
 windows = ['P'+str(i) for i in range(1,19) if i != 15]
@@ -498,6 +563,13 @@ for ref in windows:
     radius = 2.4 if ref.startswith('SW') else .5
     tool = Part.makeCylinder(radius, 16, V(x,y,float(params.FaceZ)))
     assert tool.common(lid.Shape).Volume < 1e-6, ref
+# Verify the shifted opening at the fixed board coordinates of all four buttons.
+for ref in ('SW1','SW2','SW3','SW4'):
+    x,y = centers[ref]
+    gauge = Part.makeCylinder(6.6,12,V(x,y,float(params.FaceZ)+2.5))
+    assert gauge.common(lid.Shape).Volume < 1e-6, ref
+report['button_window_x_mm'] = [key_left,key_right]
+report['button_probe_diameter_mm'] = 13.2
 # A finger can approach SW6 from the open USB edge or over the former H4 boss.
 rx, ry = centers['SW6']
 hx, hy = centers['H4']
@@ -515,12 +587,58 @@ for gauge in (Part.makeBox(px-rx,4.8,12,V(rx,3,float(params.FaceZ))),
 for gauge in (Part.makeBox(28,5.5-front,12,V(0,front,float(params.BoardZ))),
               Part.makeBox(6.9,5.6,12,V(21.7,0,float(params.FaceZ)))):
     assert gauge.common(lid.Shape).Volume < 1e-6, 'P13 / J2'
-led_web = Part.makeBox(4,2.4,float(params.RoofT),V(23.6,5.95,float(params.Ceiling)))
-close(led_web.common(lid.Shape).Volume,led_web.Volume)
-report['shared_reset_debug'] = ['SW6','P13','J2']
+# Verify the former LED divider and stepped shoulder are clear through the lid.
+for x,y,w,h in [(23.1,5.5,5.4,7.3),(12,7.6,11.2,8)]:
+    gauge = Part.makeBox(w,h,12,V(x,y,float(params.FaceZ)))
+    assert gauge.common(lid.Shape).Volume < 1e-6, 'LD5 / SW6'
+for angle in (10,30,45,60,80):
+    rad = math.radians(angle)
+    for delta,inside in [(-.1,False),(wall/2,True),(wall+.1,False)]:
+        point = V(corner_x-corner_r+(corner_r+delta)*math.cos(rad),
+                  corner_y-corner_r+(corner_r+delta)*math.sin(rad),float(params.Ceiling)-1)
+        assert lid.Shape.isInside(point,1e-6,False) == inside, (angle,delta)
+report['shared_reset_debug'] = ['SW6','P13','J2','LD5']
+report['reset_corner_radius_mm'] = corner_r
 report['reset_probe_diameter_mm'] = 13.2
 report['screw_positions'] = mount_refs
+report['corner_mounts'] = []
+for center,gap in zip(corner_mounts,corner_gaps):
+    origin = V(*center,float(params.BoardZ))
+    ring = Part.makeCylinder(float(params.BossD)/2,float(params.BoardT),origin).cut(
+        Part.makeCylinder(float(params.ThroughD)/2,float(params.BoardT),origin))
+    close(ring.common(lid.Shape).Volume,ring.Volume)
+    clearance_to_board = ring.distToShape(board.Shape)[0]
+    assert clearance_to_board > 1
+    contact_face = min(ring.Faces,key=lambda f:f.CenterOfMass.z)
+    close(contact_face.common(base.Shape).Area,contact_face.Area)
+    report['corner_mounts'].append(dict(xy_mm=center,screw_gap_mm=gap,
+        post_gap_mm=clearance_to_board,contact_mm2=contact_face.Area))
 report['pin_positions'] = pin_refs
+report['rib_width_mm'] = rib_width
+# Keep the base rail. Check the full empty spans between the local gussets
+# and the windows, including the former link at the H6 end of the lid.
+probe = Part.makeBox(1,2,1,V(60,near-1,3))
+close(probe.common(base.Shape).Volume,rib_width)
+for x,y,w,h in [(50,near-.5,57,1),(41,far-.5,66,1),(105.5,low,1,near-low)]:
+    gap = Part.makeBox(w,h,float(params.Ceiling)-float(params.FaceZ),V(x,y,float(params.FaceZ)))
+    assert gap.common(lid.Shape).Volume < 1e-6, (x,y)
+# Both new arms must fall away from the post and leave the PCB clear.
+for ref,side in [('H3',-1),('H5',1)]:
+    x,y = centers[ref]
+    for offset,inside in [(3.5,True),(5.5,False)]:
+        pt = V(x+side*offset,y,float(params.Ceiling)-2.6)
+        assert lid.Shape.isInside(pt,1e-6,False) == inside, ref
+# Full-height continuity from each right foot rim to the screw seat.
+for (fx,fy),(cx,cy) in zip(foot_centers[2:],corner_mounts):
+    start = fx+seat_r+.1
+    span = cx-float(params.SeatOD)/2+.2-start
+    link = Part.makeBox(span,rib_width,float(params.BoardZ)-wall,V(start,cy-rib_width/2,wall))
+    close(base.Shape.common(link).Volume,link.Volume)
+# Verify the inner USB rail from end to end and clear space beside it.
+for y0,y1 in ((near+1,mid-1),(mid+1,far-1)):
+    for x,retained in [(2.7,False),(6.656,True)]:
+        strip = Part.makeBox(rib_width,y1-y0,float(params.BoardZ)-wall,V(x-rib_width/2,y0,wall))
+        close(base.Shape.common(strip).Volume,strip.Volume if retained else 0)
 for x,y in locators:
     pin = Part.makeCylinder(float(params.PinD)/2,float(params.PinH),V(x,y,float(params.BoardZ)))
     close(pin.common(base.Shape).Volume,pin.Volume)
@@ -533,25 +651,43 @@ for x,y in mounts:
 for ref in ('J3','J4'):
     x,y = centers[ref]
     # Check full width below the corner arcs and the full height at the center.
-    for width,height in [(12,2.9),(9.8,4),(10.8,3.8)]:
+    for width,height in [(10,2.9),(7.8,4),(9,3.26),(9.6,3.5)]:
         tunnel = Part.makeBox(17,width,height,V(-7,y-width/2,float(params.FaceZ)))
         assert tunnel.common(lid.Shape).Volume < 1e-6, ref
     roof = Part.makeBox(9,11,float(params.RoofT),V(.1,y-5.5,float(params.Ceiling)))
     close(roof.common(lid.Shape).Volume, roof.Volume)
 # Check the bridge separating the sockets and the full length of each inner rim.
-separator = Part.makeBox(wall,3,usb_height,V(0,mid-1.5,float(params.FaceZ)))
+separator = Part.makeBox(wall,wall,usb_height,V(0,(y3+y4-wall)/2,float(params.FaceZ)))
 close(separator.common(lid.Shape).Volume,separator.Volume)
-reset_divider = Part.makeBox(wall,wall,usb_height,V(0,16.91,float(params.FaceZ)))
+reset_divider = Part.makeBox(wall,wall,usb_height,V(0,divider_end+.01,float(params.FaceZ)))
 close(reset_divider.common(lid.Shape).Volume,reset_divider.Volume)
-report['usb_separator_mm'] = round(abs(usb_rows[0]-usb_rows[1])-12,4)
-report['collar_depth_mm'] = float(params.Ceiling)-float(params.FaceZ)-usb_height
+report['usb_separator_mm'] = round(y3-y4-2*usb_half,4)
+report['header_depth_mm'] = float(params.Ceiling)-float(params.FaceZ)
+report['aux_collar_depth_mm'] = float(params.Ceiling)-float(params.FaceZ)-rim_gap
 report['rectangular_collars'] = len(outlines)
-for x0,y0,x1,y1,r in outlines:
-    # Check each straight wall along its height, outside the opening.
-    for x,y in [((x0+x1)/2,y0-wall/2),((x0+x1)/2,y1+wall/2),
-                (x0-wall/2,(y0+y1)/2),(x1+wall/2,(y0+y1)/2)]:
-        for z in (float(params.FaceZ)+usb_height+.1,float(params.Ceiling)-.1):
-            assert lid.Shape.isInside(V(x,y,z),1e-6,False), (x,y,z)
+for _,group,thickness in collars:
+    for x0,y0,x1,y1,r in group:
+        # Check all four sides near both ends of the vertical rim.
+        half_width = thickness/2
+        for x,y in [((x0+x1)/2,y0-half_width),((x0+x1)/2,y1+half_width),
+                    (x0-half_width,(y0+y1)/2),(x1+half_width,(y0+y1)/2)]:
+            for z in (float(params.FaceZ)+rim_gap+.1,float(params.Ceiling)-.1):
+                assert lid.Shape.isInside(V(x,y,z),1e-6,False), (x,y,z)
+        if group is header_windows:
+            probe = Part.makeBox(1,1.5,1,V((x0+x1)/2-.5,y1-.1,float(params.Ceiling)-2))
+            close(lid.Shape.common(probe).Volume,thickness)
+            # Check full-height contact along each side, excluding the local pad clearances.
+            for x,y in [((x0+x1)/2,y1+half_width),(x0-half_width,(y0+y1)/2),
+                        (x1+half_width,(y0+y1)/2),(x0+2.5,y0-half_width)]:
+                assert lid.Shape.isInside(V(x,y,float(params.FaceZ)+.05),1e-6,False),(x,y)
+for x0,y0,x1,y1 in rim_reliefs:
+    pocket = Part.makeBox(x1-x0,y1-y0,rim_gap,V(x0,y0,float(params.FaceZ)))
+    assert pocket.common(lid.Shape).Volume < 1e-6
+for y in (36,43,51,61):
+    gap = Part.makeCylinder(.25,float(params.Ceiling)-float(params.FaceZ),
+                            V(77.95,y,float(params.FaceZ)))
+    assert gap.common(lid.Shape).Volume < 1e-6
+report['header_collar_width_mm'] = rib_width
 # SW5 slides along the left edge. Keep its full stroke accessible under a solid roof.
 face_z = float(params.FaceZ)
 pad_space = Part.makeBox(2,1.6,1.6,V(0,46.3,face_z))
@@ -579,7 +715,7 @@ for x,y,w,d in [(1.1,front,148,.8),(1.1,back-.8,148,.8),(end_inner,0,wall,63),(0
 end_wall = Part.makeBox(wall,12,12,V(end_inner,50,seam))
 close(end_wall.common(lid.Shape).Volume, end_wall.Volume)
 for access in (tail,
-               Part.makeBox(24,6,12,V(110.4,-4,seam))):
+               Part.makeBox(24,6,12,V(key_left+1.2,-4,seam))):
     assert access.common(lid.Shape).Volume < 1e-6
 # Check every shared row through the full depth, including the former divider.
 assert {left for left,right in pairs} == {ref for ref,n in header_cols.items() if n == 2}
@@ -588,7 +724,8 @@ for left,right in pairs:
     span = Part.makeBox(centers[right][0]-x,6.08,14,V(x,y-3.04,face_z))
     assert span.common(lid.Shape).Volume < 1e-6, left
 report['combined_headers'] = pairs
-report['switch_clearance_mm'] = float(params.UsbH)
+report['switch_clearance_mm'] = rim_gap
+report['usb_clearance_width_mm'] = 2*usb_half
 report['nfc_access_width_mm'] = 9
 report['nfc_exit'] = '+Y'
 report['usb_clearance_height_mm'] = float(params.UsbH)
@@ -638,28 +775,67 @@ for item, height, side in [(base, float(params.BoardZ), 'GBS'), (lid, float(para
         z = 3 if item==base else 11
         section = Part.makeBox(w,d,2,V(x0,y0,z))
         close(section.common(item.Shape).Volume,2*2*wall)
-    # Verify the three load paths at each post where they join the outside wall.
-    for x,y in mounts:
-        sign = 1 if y>mid else -1
-        edge_y = (high if sign>0 else low)-sign*.35
-        for side in (-1,0,1):
-            x0 = x+side*abs(edge_y-y)*.5
-            z0 = wall if item == base else float(params.FaceZ)
-            z1 = float(params.BoardZ if item == base else params.Ceiling)
-            for fraction in (.6,1):
-                web = Part.makeCylinder(.25,z1-z0,V(x+fraction*(x0-x),y+fraction*(edge_y-y),z0))
-                close(web.common(item.Shape).Volume,web.Volume)
     for x,y in [(61,14),(94,28),(135,39)] if item==base else [(21,24),(65,59.8),(139,24)]:
         z0 = 0 if item==base else float(params.FaceZ)
         gauge = Part.makeCylinder(.3,12,V(x,y,z0))
         close(gauge.common(item.Shape).Volume,math.pi*.3**2*wall)
 
-# Check that the paired support faces track the foot-height parameter.
+# Check each straight run to the center, allowing the H1 foot ring
+# to transfer the connection between the two different centerlines.
+web_height = float(params.BoardZ)-wall
+def check_web(x,ya,yb,expected=True):
+    web = Part.makeBox(rib_width,abs(yb-ya),web_height,V(x-rib_width/2,min(ya,yb),wall))
+    close(web.common(base.Shape).Volume,web.Volume if expected else 0)
+
+for x,y in mounts:
+    sign = 1 if y>mid else -1
+    start_y = y-sign*(float(params.SeatOD)/2-.2)
+    if (x,y) == centers['H1']:
+        # Terminate inside the annular wall, beyond the inner cutout.
+        dx = abs(left_far_x-x)-rib_width/2
+        check_web(x,start_y,left_far_y+math.sqrt(seat_r**2-dx**2)+.1)
+        check_web(left_far_x,mid,left_far_y-seat_r)
+        check_web(x,mid+rib_width,left_far_y-seat_r-wall,expected=False)
+    else:
+        check_web(x,start_y,mid)
+    outside = V(x,y+sign*(float(params.SeatOD)/2+.5),wall+.2)
+    assert not base.Shape.isInside(outside,1e-6,False), (x,y)
+report['base_straight_posts'] = len(mounts)
+
+# The lid retains four connections per post and a tapered outer gusset.
+z0 = float(params.Ceiling)
+radius = float(params.BossD)/2
+for x,y in mounts:
+    sign = 1 if y>mid else -1
+    for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+        r = radius+.12
+        assert lid.Shape.isInside(V(x+r*dx,y+r*dy,z0-.2),1e-6,False),(x,y,dx,dy)
+    length = (high-y if sign>0 else y-low)-radius
+    for fraction in (.25,.75):
+        y_probe = y+sign*(radius+fraction*length)
+        for level,expected in [(.12,True),(.5,fraction<.5),(.9,False)]:
+            point = V(x,y_probe,z0-(z0-face_z)*level)
+            assert lid.Shape.isInside(point,1e-6,False) == expected,point
+report['Cover_cross_posts'] = len(mounts)
+
+# Confirm that both edges of the foot rings follow the radial clearance.
+gap_cell = params.getCellFromAlias('FootGap')
+nominal_gap = float(params.FootGap)
+for delta in (.2,0):
+    params.set(gap_cell,str(nominal_gap+delta))
+    doc.recompute()
+    for x,y in foot_centers:
+        for r,expected in [(seat_r+.1,not delta),(seat_r+wall+.1,bool(delta))]:
+            assert base.Shape.isInside(V(x+r/math.sqrt(2),y+r/math.sqrt(2),3),1e-6,False)==expected,(x,y,r)
+# Changing the rubber height must move only the underside of the feet.
 cell = params.getCellFromAlias('FootH')
 params.set(cell, '2.8')
 doc.recompute()
 close(float(params.FootH), 2.8)
-close(float(params.FloorT), 5.2)
+close(float(params.FootZ), 5.2)
+for foot in feet:
+    close(foot.Shape.BoundBox.ZMin,5.2)
+    close(foot.Shape.BoundBox.ZMax,8)
 close(board.Shape.BoundBox.ZMin, 8.0)
 close(base.Shape.BoundBox.ZMax, 9.4)
 close(lid.Shape.BoundBox.ZMin, 8.0)

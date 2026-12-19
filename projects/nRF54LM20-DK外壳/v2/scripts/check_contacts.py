@@ -52,18 +52,22 @@ def check_mask(side, faces, height, usb_rows):
     boxes = list(mask_boxes(source))
     assert len(boxes) == {'GTS': 1153, 'GBS': 41}[side], 'Check mask revision'
     if side == 'GBS':
-        # Check the two USB support rails under the tab centers. The modeled tabs end inside the PCB.
+        # The inner USB row is supported. Keep the outer row clear of the base.
         boxes = [b for b in boxes if b[2] < 9 and any(abs((b[1]+b[3])/2-y) < 5 for y in usb_rows)]
         assert len(boxes) == 12
-    for left, bottom, right, top in boxes:
-        if side == 'GBS':
+        supported = [box for box in boxes if box[0] > 5]
+        assert len(supported) == 8
+        for left,bottom,right,top in supported:
             pad = Part.makePlane(.2,.2,App.Vector((left+right)/2-.1,(bottom+top)/2-.1,height))
             assert abs(sum(face.common(pad).Area for face in faces)-pad.Area) < 1e-7
-            continue
+        boxes = [box for box in boxes if box not in supported]
+    for left, bottom, right, top in boxes:
         for face in faces:
             bounds = face.BoundBox
             if left > bounds.XMax or right < bounds.XMin or bottom > bounds.YMax or top < bounds.YMin:
                 continue
             pad = Part.makePlane(right-left, top-bottom, App.Vector(left,bottom,height))
             assert face.common(pad).Area < 1e-7, (side, left, bottom, right, top)
+    if side == 'GBS':
+        return {'supported_centers':len(supported),'clear_apertures':len(boxes)}
     return len(boxes)
