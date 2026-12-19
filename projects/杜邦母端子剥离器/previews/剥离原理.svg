@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+<defs>
+ <style>
+ text{font:19px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#173348}
+ .h{font-size:30px;font-weight:600}.sub{font-size:22px;font-weight:600}
+ .note{font-size:16px;fill:#526b79}.n{font-weight:600;fill:#087469}
+ </style>
+ <marker id="tip" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#087469" d="M0 0L6 3L0 6Z"/></marker>
+ <g id="band"><path d="M-19 0H0" stroke="#30495d" stroke-width="6"/><circle r="3.5" fill="#30495d"/></g>
+ <g id="part">
+ <path d="M0 0H84" stroke="#a86512" stroke-width="4"/>
+ <path fill="#e1a34b" stroke="#a86512" stroke-width="1.5" d="M5 0H20V17L7 13ZM25 0H37V10H25ZM50 0H85V10H50Z"/>
+ <path d="M5 -2H84" stroke="#087469" stroke-width="3"/>
+ </g>
+ <g id="down" stroke="#087469" stroke-width="2.5" marker-end="url(#tip)"><path d="M0 0v36"/></g>
+</defs>
+<rect width="1200" height="1200" fill="#f2f5f6"/>
+<text x="44" y="52" class="h">杜邦端子剥离器</text>
+<text x="1155" y="50" text-anchor="end" class="note">手持方案　/　动作示意，非加工图</text>
+<rect x="34" y="82" width="1132" height="283" rx="18" fill="white"/>
+<text x="62" y="124" class="sub">一次直拉</text>
+<text x="1135" y="123" text-anchor="end" class="note">侧向展开　·　折弯与回掰各 56 mm，换向保持 3.4 mm</text>
+<rect x="314" y="145" width="566" height="143" rx="16" fill="#e5edf1"/>
+<rect x="361" y="158" width="236" height="51" rx="9" fill="#f9e3be"/>
+<rect x="597" y="158" width="236" height="51" rx="9" fill="#c6ebe3"/>
+<text x="479" y="191" text-anchor="middle">朝平背面翻折</text>
+<text x="715" y="191" text-anchor="middle">反向推回</text>
+<path d="M86 227H939" stroke="#30495d" stroke-width="11"/>
+<path d="M87 227H308" stroke="#fff" stroke-dasharray="9 13" stroke-width="4"/>
+<path d="M105 233v39m44-39v39m44-39v39m44-39v39m44-39v39" stroke="#c57d1c" stroke-width="11"/>
+<text x="86" y="203">整排送入</text>
+<path d="M923 227h155" stroke="#087469" stroke-width="6" fill="none" marker-end="url(#tip)"/>
+<text x="914" y="202" class="n">捏住空带，直拉</text>
+<text x="327" y="269" class="note">平底封闭，出带端斜向下</text>
+<path d="M896 247l16 30" stroke="#c57d1c" stroke-width="10"/>
+<use href="#down" x="929" y="257"/>
+<text x="929" y="337" text-anchor="middle" class="n">端子从出带端落入零件盒</text>
+<rect x="34" y="385" width="1132" height="390" rx="18" fill="white"/>
+<text x="62" y="430" class="sub">从出带端看同一颗端子</text>
+<path d="M705 422h23" stroke="#30495d" stroke-width="6"/><text x="739" y="428" class="note">料带</text>
+<path d="M811 422h23" stroke="#087469" stroke-width="4"/><text x="846" y="428" class="note">平背面</text>
+<path d="M943 422h23" stroke="#d99a43" stroke-width="9"/><text x="979" y="428" class="note">端子及压线翼</text>
+<path d="M77 580H1120" stroke="#a8bac4" stroke-dasharray="5 6"/>
+<g transform="translate(125 580)"><use href="#band"/><use href="#part"/></g>
+<g transform="translate(367 580)"><use href="#band"/><use href="#part" transform="rotate(-90)"/></g>
+<g transform="translate(627 580)"><use href="#band"/><use href="#part" transform="rotate(-160)"/></g>
+<g transform="translate(821 580)"><use href="#band"/><use href="#part" transform="rotate(-90)"/></g>
+<g transform="translate(1018 580)"><use href="#band"/><use href="#part" transform="rotate(-5)"/></g>
+<g fill="none" stroke="#087469" stroke-width="2.5" marker-end="url(#tip)">
+<path d="M158 554q-4-38-44-44"/><path d="M354 507q-46 6-51 49"/><path d="M554 548q20-48 61-42"/><path d="M850 501q38 14 43 57"/>
+</g>
+<g text-anchor="middle">
+<text x="151" y="658">① 开口朝下</text>
+<text x="366" y="658">② 上翻 90°</text>
+<text x="589" y="658">③ 接近对折</text>
+<text x="819" y="658">④ 回掰过 90°</text>
+<text x="1060" y="658">⑤ 近伸直断开</text>
+</g>
+<path d="M70 691H1130" stroke="#dbe4e9"/>
+<text x="70" y="731" class="note">动作示例　0° → 90° → 160° → 90° → 接近 0°　　实际断裂角度、拉力和落料过程待试验。</text>
+<rect x="34" y="795" width="1132" height="366" rx="18" fill="white"/>
+<text x="62" y="840" class="sub">起拉与落料</text>
+<text x="65" y="893" class="n">入口局部　·　俯视</text>
+<path d="M75 922H464V983H75Z" fill="#30495d"/>
+<g fill="white">
+<circle cx="125" cy="952" r="13"/><circle cx="265" cy="952" r="13"/><circle cx="405" cy="952" r="13"/>
+<rect x="171" y="937" width="48" height="30" rx="3"/><rect x="311" y="937" width="48" height="30" rx="3"/>
+<rect x="443" y="937" width="25" height="30"/>
+</g>
+<path d="M473 952H536" stroke="#087469" stroke-width="8" stroke-dasharray="9 3" marker-end="url(#tip)"/>
+<text x="65" y="1040">手剥起头，空带穿过直槽，</text>
+<text x="65" y="1072">露出可捏长度后直拉。</text>
+<path d="M596 873V1105" stroke="#dbe4e9"/>
+<text x="637" y="893" class="n">回程末端　·　正视</text>
+<g transform="translate(785 978) scale(2.2)"><use href="#band"/><use href="#part"/></g>
+<path d="M881 908v50" stroke="#087469" stroke-width="3" marker-end="url(#tip)"/>
+<path d="M725 1035H1048" stroke="#30495d" stroke-width="10"/>
+<text x="909" y="938">从上方压回</text>
+<text x="887" y="1102" text-anchor="middle">回掰至端面，端子和废带同端排出</text>
+</svg>
