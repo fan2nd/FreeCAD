@@ -20,8 +20,8 @@ sheet.Label = "驱动参数"
 for col, title in zip("ABC", ("参数", "数值", "单位")):
     sheet.set(col + "1", title)
 parameters = [
-    ("外宽", 22, "RoundWidth"),
-    ("外长", 41.6, "OuterLength"),
+    ("外宽", 22.4, "RoundWidth"),
+    ("外长", 41, "OuterLength"),
     ("总高", 33.6, "BoxHeight"),
     ("外圆角半径", 6, "RoundRadius"),
     ("壁厚与底厚", 0.8, "RoundWall"),
@@ -107,6 +107,8 @@ def verify(document):
                                 key=lambda f: f.CenterOfMass.z)
     near(bottom.CenterOfMass.z, 0)
     near(floor.distToShape(bottom)[0], wall)
+    near(floor.BoundBox.XLength, dims.RoundWidth - 2*wall)
+    near(floor.BoundBox.YLength, dims.OuterLength - 2*wall)
     near(rim.CenterOfMass.z - floor.CenterOfMass.z, dims.BoxHeight - wall)
     assert len(rim.Wires) == 2
 
