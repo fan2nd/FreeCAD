@@ -1,0 +1,20 @@
+from pathlib import Path
+import os
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore
+import traceback
+batch = os.environ.get('KU3P_BATCH') == '1' and not App.listDocuments()
+source = Path(__file__).resolve().with_name('build.py')
+log = source.parents[1]/'reports'/'build.log'
+log.parent.mkdir(exist_ok=True)
+log.write_text('running')
+try:
+    exec(compile(source.read_text(),str(source),'exec'),{'__file__':str(source)})
+    log.write_text('OK')
+except Exception:
+    log.write_text(traceback.format_exc())
+    raise
+finally:
+    if batch:
+        QtCore.QTimer.singleShot(0, Gui.getMainWindow().close)

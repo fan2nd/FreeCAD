@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="960" viewBox="0 0 1140 960">
+<style>text{font-family:"PingFang SC",sans-serif;font-size:19px;fill:#193447}.head{font-size:28px;font-weight:bold}.small{font-size:16px}.white{fill:white}</style>
+<rect width="1140" height="960" fill="#f6f8fa"/>
+<text x="55" y="48" class="head">KU3P   /   收纳布局草案</text>
+<text x="1080" y="46" text-anchor="end">190 × 90 × 32.6 mm　·　下盒俯视</text>
+<g transform="translate(570 305) scale(5 -5)">
+<rect x="-95" y="-45" width="190" height="90" rx="2" fill="#344e62"/>
+<rect x="-93.8" y="-43.8" width="187.6" height="87.6" rx=".8" fill="#e1e9ee"/>
+<rect x="-60" y="35.3" width="136" height="8.5" fill="#ffda8b"/>
+<path d="M-70 34.9H86" stroke="#344e62" stroke-width=".8"/>
+<g fill="#58758a"><path id="seat" d="M-70 43.8a1.2 1.2 0 0 0 1.2 -1.2v-2.2a3 3 0 0 1 3 -3h1.6a3 3 0 0 1 3 3v2.2a1.2 1.2 0 0 0 1.2 1.2Z"/><use href="#seat" x="146"/><use href="#seat" transform="scale(1 -1)"/><use href="#seat" transform="translate(146 0) scale(1 -1)"/></g>
+<g fill="#fff"><circle cx="-65" cy="40.7" r="2.1"/><circle cx="81" cy="40.7" r="2.1"/><circle cx="-65" cy="-40.7" r="2.1"/><circle cx="81" cy="-40.7" r="2.1"/></g>
+<path fill="#b9dfd9" stroke="#217269" stroke-width=".35" d="M-77 33.45H89V-22H16V-35.45H-22V-28H-24V-35.45H-35V-22H-40V-30H-47V-22H-65V-30H-77Z"/>
+<path d="M-91 32.95H-79.5V-40" fill="none" stroke="#475365" stroke-width="1"/>
+<path d="M-48 -22V-36.45H18.5V-22" fill="none" stroke="#b36105" stroke-dasharray="1 .7" stroke-width=".45"/>
+<g fill="#217269"><circle cx="-71" cy="28.45" r="2.5"/><circle cx="-71" cy="-26.05" r="2.5"/><circle cx="-24.5" cy="28.45" r="2.5"/><circle cx="-24.5" cy="-17.55" r="2.5"/><circle cx="37.5" cy="28.45" r="2.5"/><circle cx="37.5" cy="-17.55" r="2.5"/><circle cx="86" cy="28.45" r="2.5"/><circle cx="86" cy="-17.55" r="2.5"/></g>
+</g>
+<g text-anchor="middle">
+<text x="610" y="114">独立线槽　136 × 8.5</text>
+<text x="603" y="265" class="head">PCB 参考轮廓</text>
+<text x="603" y="301">深绿色圆点为背面八处螺头承托位置</text>
+<text x="496" y="512" class="small">金手指与板舌连通避让</text>
+<text transform="translate(151 320) rotate(-90)">半高挡板</text>
+</g>
+<text x="55" y="591" class="head">线槽侧视   /   散线折返示意</text>
+<text x="1080" y="590" text-anchor="end">槽底横筋高 2.4 mm　·　筋顶以上净高 22 mm</text>
+<rect x="94" y="625" width="952" height="170.8" fill="#fff" stroke="#58758a" stroke-width="2"/>
+<path d="M164 795.8v-16.8M342.5 795.8v-16.8M559.5 795.8v-16.8M776.5 795.8v-16.8M955 795.8v-16.8" stroke="#344e62" stroke-width="5.6"/>
+<path d="M312 689C431 689 461 646 590 646H801A56 56 0 0 1 801 758H590Q541 758 487 738" stroke="#c6720d" stroke-width="9" stroke-linecap="round" fill="none"/>
+<rect x="207" y="640" width="105" height="98" rx="4" fill="#285773"/>
+<rect x="382" y="676" width="105" height="107" rx="4" fill="#217269"/>
+<g text-anchor="middle"><text x="260" y="684" class="white">2×5P</text><text x="260" y="711" class="white small">带凸键</text><text x="434" y="738" class="white">1×6P</text><text x="698" y="717">回弯暂按 R8</text></g>
+<path d="M207 806v17m0 -8h175m0 -9v17" stroke="#344e62" fill="none"/>
+<text x="295" y="851" text-anchor="middle">错开约 25 mm</text>
+<text x="55" y="901">侧视图仅说明走线方向。两壳沿槽长错开，散线从单排壳旁经过，出线后逐渐分开。</text>
+<text x="55" y="933">按槽宽 8.5 mm、每侧暂留 0.3 mm 估算，双排壳含凸键总厚度需在 7.9 mm 以内。</text>
+</svg>
