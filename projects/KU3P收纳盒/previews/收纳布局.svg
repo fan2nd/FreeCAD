@@ -1,37 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1140" height="960" viewBox="0 0 1140 960">
 <style>text{font-family:"PingFang SC",sans-serif;font-size:19px;fill:#193447}.head{font-size:28px;font-weight:bold}.small{font-size:16px}.white{fill:white}</style>
 <rect width="1140" height="960" fill="#f6f8fa"/>
-<text x="55" y="48" class="head">KU3P   /   收纳布局草案</text>
-<text x="1080" y="46" text-anchor="end">190 × 90 × 32.6 mm　·　下盒俯视</text>
-<g transform="translate(570 305) scale(5 -5)">
-<rect x="-95" y="-45" width="190" height="90" rx="2" fill="#344e62"/>
-<rect x="-93.8" y="-43.8" width="187.6" height="87.6" rx=".8" fill="#e1e9ee"/>
-<rect x="-60" y="35.3" width="136" height="8.5" fill="#ffda8b"/>
-<path d="M-70 34.9H86" stroke="#344e62" stroke-width=".8"/>
-<g fill="#58758a"><path id="seat" d="M-70 43.8a1.2 1.2 0 0 0 1.2 -1.2v-2.2a3 3 0 0 1 3 -3h1.6a3 3 0 0 1 3 3v2.2a1.2 1.2 0 0 0 1.2 1.2Z"/><use href="#seat" x="146"/><use href="#seat" transform="scale(1 -1)"/><use href="#seat" transform="translate(146 0) scale(1 -1)"/></g>
-<g fill="#fff"><circle cx="-65" cy="40.7" r="2.1"/><circle cx="81" cy="40.7" r="2.1"/><circle cx="-65" cy="-40.7" r="2.1"/><circle cx="81" cy="-40.7" r="2.1"/></g>
-<path fill="#b9dfd9" stroke="#217269" stroke-width=".35" d="M-77 33.45H89V-22H16V-35.45H-22V-28H-24V-35.45H-35V-22H-40V-30H-47V-22H-65V-30H-77Z"/>
-<path d="M-91 32.95H-79.5V-40" fill="none" stroke="#475365" stroke-width="1"/>
-<path d="M-48 -22V-36.45H18.5V-22" fill="none" stroke="#b36105" stroke-dasharray="1 .7" stroke-width=".45"/>
-<g fill="#217269"><circle cx="-71" cy="28.45" r="2.5"/><circle cx="-71" cy="-26.05" r="2.5"/><circle cx="-24.5" cy="28.45" r="2.5"/><circle cx="-24.5" cy="-17.55" r="2.5"/><circle cx="37.5" cy="28.45" r="2.5"/><circle cx="37.5" cy="-17.55" r="2.5"/><circle cx="86" cy="28.45" r="2.5"/><circle cx="86" cy="-17.55" r="2.5"/></g>
+<text x="55" y="48" class="head">KU3P   /   收纳布局</text>
+<text x="1080" y="46" text-anchor="end">180 × 88 × 37 mm　·　下盒俯视</text>
+<g transform="translate(575 305) scale(5 -5)">
+<rect x="-91" y="-44" width="180" height="88" rx="2" fill="#344e62"/>
+<rect x="-89.8" y="-42.8" width="177.6" height="85.6" rx=".8" fill="#e1e9ee"/>
+<rect x="20.3" y="-41.6" width="56.9" height="20.65" fill="#ffda8b"/>
+<path d="M-90 37.8H88 M19.9 -34V-20.55H88 M-50 37.8V43 M-24.5 37.8V43 M6.5 37.8V43 M37.5 37.8V43 M63 37.8V43" fill="none" stroke="#344e62" stroke-width=".8"/>
+<rect x="19.5" y="-44" width="58.5" height="2.4" fill="#344e62"/><g fill="#58758a"><path id="seat" d="M-70 42.8a1.2 1.2 0 0 0 1.2 -1.2v-1.2a3 3 0 0 1 3 -3h1.6a3 3 0 0 1 3 3v1.2a1.2 1.2 0 0 0 1.2 1.2Z"/><use href="#seat" x="146"/><use href="#seat" transform="scale(1 -1)"/><use href="#seat" transform="translate(146 0) scale(1 -1)"/></g>
+<g fill="white"><defs><path id="magnet" d="M-2.0006,-0.0167 -2.0031,-0.0502 -2.0113,-0.1231 -2.0197,-0.2360 -2.0196,-0.3492 -2.0111,-0.4621 -1.9942,-0.5740 -1.9690,-0.6844 -1.9356,-0.7926 -1.8942,-0.8979 -1.8451,-0.9999 -1.7885,-1.0980 -1.7248,-1.1915 -1.6542,-1.2800 -1.5772,-1.3630 -1.4942,-1.4400 -1.4057,-1.5107 -1.3122,-1.5745 -1.2142,-1.6311 -1.1123,-1.6803 -1.0450,-1.7097 -1.0148,-1.7242 -0.9858,-1.7410 -0.9581,-1.7598 -0.8990,-1.8034 -0.8055,-1.8671 -0.7074,-1.9237 -0.6054,-1.9727 -0.5000,-2.0141 -0.3918,-2.0474 -0.2814,-2.0726 -0.1695,-2.0894 -0.0566,-2.0979 0.0566,-2.0979 0.1695,-2.0894 0.2814,-2.0726 0.3918,-2.0474 0.5000,-2.0141 0.6054,-1.9727 0.7074,-1.9237 0.8055,-1.8671 0.8990,-1.8034 0.9581,-1.7598 0.9858,-1.7410 1.0148,-1.7242 1.0450,-1.7097 1.1123,-1.6803 1.2142,-1.6311 1.3122,-1.5745 1.4057,-1.5107 1.4942,-1.4400 1.5772,-1.3630 1.6542,-1.2800 1.7248,-1.1915 1.7885,-1.0980 1.8451,-0.9999 1.8942,-0.8979 1.9356,-0.7926 1.9690,-0.6844 1.9942,-0.5740 2.0111,-0.4621 2.0196,-0.3492 2.0197,-0.2360 2.0113,-0.1231 2.0031,-0.0502 2.0006,-0.0167 2.0006,0.0167 2.0031,0.0501 2.0113,0.1231 2.0197,0.2360 2.0196,0.3492 2.0111,0.4621 1.9942,0.5740 1.9690,0.6844 1.9356,0.7926 1.8942,0.8979 1.8451,0.9999 1.7885,1.0980 1.7248,1.1915 1.6542,1.2800 1.5772,1.3630 1.4942,1.4400 1.4057,1.5107 1.3122,1.5745 1.2142,1.6311 1.1123,1.6803 1.0450,1.7097 1.0148,1.7242 0.9858,1.7410 0.9581,1.7598 0.8990,1.8034 0.8055,1.8671 0.7074,1.9237 0.6054,1.9727 0.5000,2.0141 0.3918,2.0474 0.2814,2.0726 0.1695,2.0894 0.0566,2.0979 -0.0566,2.0979 -0.1695,2.0894 -0.2814,2.0726 -0.3918,2.0474 -0.5000,2.0141 -0.6054,1.9727 -0.7074,1.9237 -0.8055,1.8671 -0.8990,1.8034 -0.9581,1.7598 -0.9858,1.7410 -1.0148,1.7242 -1.0450,1.7097 -1.1123,1.6803 -1.2142,1.6311 -1.3122,1.5745 -1.4057,1.5107 -1.4942,1.4400 -1.5772,1.3630 -1.6542,1.2800 -1.7248,1.1915 -1.7885,1.0980 -1.8451,0.9999 -1.8942,0.8979 -1.9356,0.7926 -1.9690,0.6844 -1.9942,0.5740 -2.0111,0.4621 -2.0196,0.3492 -2.0197,0.2360 -2.0113,0.1231 -2.0031,0.0501 -2.0006,0.0167Z"/></defs><use href="#magnet" x="-65" y="-40.7"/><use href="#magnet" x="-65" y="40.7"/><use href="#magnet" x="81" y="-40.7"/><use href="#magnet" x="81" y="40.7"/></g>
+<path transform="translate(0 2.9)" fill="#b9dfd9" stroke="#217269" stroke-width=".35" d="M-77 33.45H89V-22H18V-35.05H-20V-27.05H-22V-35.05H-33.5V-22H-37.5V-30H-45.5V-22H-65V-30H-77Z"/>
+<rect x="-80.3" y="-44" width="3.6" height="1.2" fill="#f4cda1"/>
+<path d="M-76.3 -43V-29.7A1.2 1.2 0 0 0 -75.1 -28.5H-63.6V-20.55H-47.4" fill="none" stroke="#344e62" stroke-width=".8"/>
+<path d="M-90 -20.7H-80.7V-43.4 M-83.4 -20.7V15.5H-90" fill="none" stroke="#344e62" stroke-width=".8"/>
+<g fill="none" stroke="#344e62" stroke-width=".8">
+<path transform="translate(0 2.9)" d="M-90 31.25H-81.9 A1.2 1.2 0 0 0 -80.7 30.05V13.8 A1.2 1.2 0 0 0 -81.9 12.6H-83.4"/>
+<path d="M-90 -2.6H-83.4 M-90 -31.95H-80.7 M-47.4 -20.55V-43.4 M19.9 -34V-43.4 M-47.4 -34.05H19.9 M-24.5 -34.05V-43.4 M10 -34.05V-43.4"/>
+</g>
+<path d="M-91 36.35H-78.5V-37.15L-77.5 -38.15V-43.15H-78.5V-38.15L-79.5 -37.15V35.35H-91Z" fill="#667987"/>
+<path transform="translate(0 2.9)" d="M-82 -20H-79.5V-6H-82Z M-82 -5H-79.5V9H-82Z" fill="#30658e"/>
+<path transform="translate(0 2.9)" d="M-47.4 -23V-36.95H19.9V-23" fill="none" stroke="#b36105" stroke-dasharray="1 .7" stroke-width=".45"/>
+<g transform="translate(0 2.9)" fill="#217269"><circle cx="-71" cy="28.45" r="2.5"/><circle cx="-71" cy="-26.05" r="2.5"/><circle cx="-24.5" cy="28.45" r="2.5"/><circle cx="-24.5" cy="-17.55" r="2.5"/><circle cx="37.5" cy="28.45" r="2.5"/><circle cx="37.5" cy="-17.55" r="2.5"/><circle cx="86" cy="28.45" r="2.5"/><circle cx="86" cy="-17.55" r="2.5"/></g>
 </g>
 <g text-anchor="middle">
-<text x="610" y="114">独立线槽　136 × 8.5</text>
+<text x="815" y="474">三折线仓　净宽 20.65</text>
 <text x="603" y="265" class="head">PCB 参考轮廓</text>
 <text x="603" y="301">深绿色圆点为背面八处螺头承托位置</text>
-<text x="496" y="512" class="small">金手指与板舌连通避让</text>
-<text transform="translate(151 320) rotate(-90)">半高挡板</text>
+<text x="496" y="511" class="small">金手指与板舌连通避让</text>
+<path d="M162.5 313H285L319 280H380 M182.5 520L218 549H265" fill="none" stroke="#a04d13" stroke-width="1.8"/>
+<circle cx="162.5" cy="313" r="2.5" fill="#a04d13"/>
+<text x="316" y="267" class="small">SFP 净距 1</text>
+<text x="275" y="555" text-anchor="start" class="small">外壁槽宽 3.6，两侧围壁补齐，槽底距外底 6，挡片下端内收 0.85（装卡总宽 88）</text>
 </g>
-<text x="55" y="591" class="head">线槽侧视   /   散线折返示意</text>
-<text x="1080" y="590" text-anchor="end">槽底横筋高 2.4 mm　·　筋顶以上净高 22 mm</text>
-<rect x="94" y="625" width="952" height="170.8" fill="#fff" stroke="#58758a" stroke-width="2"/>
-<path d="M164 795.8v-16.8M342.5 795.8v-16.8M559.5 795.8v-16.8M776.5 795.8v-16.8M955 795.8v-16.8" stroke="#344e62" stroke-width="5.6"/>
-<path d="M312 689C431 689 461 646 590 646H801A56 56 0 0 1 801 758H590Q541 758 487 738" stroke="#c6720d" stroke-width="9" stroke-linecap="round" fill="none"/>
-<rect x="207" y="640" width="105" height="98" rx="4" fill="#285773"/>
-<rect x="382" y="676" width="105" height="107" rx="4" fill="#217269"/>
-<g text-anchor="middle"><text x="260" y="684" class="white">2×5P</text><text x="260" y="711" class="white small">带凸键</text><text x="434" y="738" class="white">1×6P</text><text x="698" y="717">回弯暂按 R8</text></g>
-<path d="M207 806v17m0 -8h175m0 -9v17" stroke="#344e62" fill="none"/>
-<text x="295" y="851" text-anchor="middle">错开约 25 mm</text>
-<text x="55" y="901">侧视图仅说明走线方向。两壳沿槽长错开，散线从单排壳旁经过，出线后逐渐分开。</text>
-<text x="55" y="933">按槽宽 8.5 mm、每侧暂留 0.3 mm 估算，双排壳含凸键总厚度需在 7.9 mm 以内。</text>
+<text x="55" y="591" class="head">线仓侧视　/　上下三段折返</text>
+<text x="1080" y="590" text-anchor="end">线仓外壁局部加厚至 2.4 mm</text>
+<rect x="100" y="620" width="550" height="274" fill="#fff" stroke="#58758a" stroke-width="2"/>
+<path d="M312 865H574 A54 54 0 0 0 574 757H177 A54 54 0 0 1 177 649H439" fill="none" stroke="#bc7215" stroke-width="8"/>
+<path d="M177 840H204V829H285V840H312V890H177Z" fill="#285773"/>
+<rect x="439" y="637" width="135" height="24" fill="#217269"/>
+<text x="244" y="872" text-anchor="middle" class="white">2×5P</text>
+<text x="506" y="656" text-anchor="middle" class="white small">1×6P</text>
+<text x="700" y="676">全长 170 mm，包含两端插壳</text>
+<text x="700" y="726">两处回弯暂按 R6</text>
+<text x="700" y="776">每段直线约 44.1 mm</text>
+<text x="700" y="826">双排母壳的凸键朝向中间一段</text>
+<text x="100" y="933">仅示意走线方向。实际弯曲半径、散线外径及插壳尺寸需试装复核。</text>
 </svg>
