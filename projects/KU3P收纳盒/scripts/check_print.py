@@ -46,12 +46,12 @@ def bracket_slot(tris):
     # Both rails continue along the 3.6 mm slot to the outer wall.
     for y in (-43.95,-43.4,-42.85):
         for x in (-81.4,-80.4,-80.2,-78.5,-76.8,-76.6,-71.6):
-            height = 6 if -80.3<x<-76.7 else 30
+            height = 4 if -80.3<x<-76.7 else 28
             assert section(tris,2,x,y)==[0,height],(x,y,height)
-        for z in (6.1,15,29.9):
+        for z in (4.1,14,27.9):
             hits = section(tris,0,y,z)
             assert hits[1:3]==[-80.3,-76.7],(hits,y,z)
-    for z in (6.1,15,29.9):
+    for z in (4.1,14,27.9):
         for y in (-42.7,-41,-37,-31):
             expect(section(tris,0,y,z),-81.1,-80.3,-76.7,-75.9)
         for x in (-80,-78.5,-77):
@@ -60,7 +60,7 @@ def bracket_slot(tris):
         for x in (-80.7,-76.3):
             bridge(tris,1,x,z,-44,-30)
         arcs(tris,-75.1,-29.7,-1,1,z,.8,1.6)
-    for z in (1.3,4.1,6.9):
+    for z in (1.3,3.1,4.9):
         bridge(tris,1,-71,z,-28.8,-23.15)
 
 def flower(tris,x,y,h):
@@ -82,6 +82,10 @@ def tray(tris,z):
     for x in (-24.5,10):
         bridge(tris,1,x,z,-44,-34.05)
     expect(section(tris,0,-37,z),-76.7,-75.9)
+    for y in (-27,-24,-22):
+        hits = section(tris,0,y,z)
+        assert [x for x in hits if -65<x<-60]==[-62,-61.2],(y,z,hits)
+    bridge(tris,0,-28.5,z,-75,-62.9)
     for y in (-13,2):
         expect(section(tris,0,y,z),-83.8,-83)
     # Check the full width of every join, including the two stepped returns.
@@ -108,7 +112,7 @@ def tray(tris,z):
         bridge(tris,1,x,z,37.8,44)
         expect(section(tris,0,39.5,z),x-.4,x+.4)
     for x,y,sx,sy in [(-81.9,32.95,1,1),(-81.9,16.7,1,-1),
-                      (-64.8,-27.3,1,-1),(-62.4,-21.75,-1,1),
+                      (-62.8,-27.3,1,-1),(-60.4,-21.75,-1,1),
                       (-48.6,-21.75,1,1),(21.1,-21.75,-1,1)]:
         arcs(tris,x,y,sx,sy,z,.8,1.6)
     for x in (22,36,61,75):
@@ -118,7 +122,7 @@ def tray(tris,z):
         assert not any(20.8<=x<=76.9 for x in hits),(hits,y,z)
     expect(section(tris,1,z,-10.3),37.4,38.2,-33.65,-34.45)
 
-for name,h in [('下盒',30),('上盖',7)]:
+for name,h in [('下盒',28),('上盖',7)]:
     tris = mesh(name)
     coords = list(zip(*(v for t in tris for v in t)))
     peak = 10.4 if name=='上盖' else h
@@ -174,7 +178,7 @@ for name,h in [('下盒',30),('上盖',7)]:
             for a,b in spans:
                 for pos in (a+.1,(a+b)/2,b-.1):
                     for z,clearance in [(7.1,.2),(8.5,.2),(8.9,.5)]:
-                        ref = section(lower,axis,pos,37-z) if not axis else section(lower,axis,37-z,pos)
+                        ref = section(lower,axis,pos,35-z) if not axis else section(lower,axis,35-z,pos)
                         edge = ref[1 if side<0 else -2]
                         hits = section(tris,axis,-pos,z) if not axis else section(tris,axis,z,pos)
                         flip = -1 if axis else 1
@@ -183,10 +187,10 @@ for name,h in [('下盒',30),('上盖',7)]:
                     assert section(tris,2,*((mid,-pos) if not axis else (pos,-mid)))==[0,9]
     else:
         bracket_slot(tris)
-        assert section(tris,2,-90.5,36)==[0,11]
-        assert section(tris,2,88.5,0)==[0,8.8]
+        assert section(tris,2,-90.5,36)==[0,9]
+        assert section(tris,2,88.5,0)==[0,6.8]
         for x,y in [(86,31.35),(37.5,31.35),(-24.5,31.35),(86,-14.65),(37.5,-14.65),(-24.5,-14.65),(-71,31.35),(-71,-23.15)]:
-            assert section(tris,2,x,y)==[0,8 if x==-71 else 9]
-            for z in (1.3,4.1,6.9):
+            assert section(tris,2,x,y)==[0,6 if x==-71 else 7]
+            for z in (1.3,3.1,4.9):
                 expect(section(tris,0,y+(3.5 if y>0 else -3.5),z),x-.4,x+.4)
     print(name,'OK')

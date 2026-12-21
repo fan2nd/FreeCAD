@@ -17,14 +17,14 @@ sheet = doc.addObject('Spreadsheet::Sheet', 'Dimensions')
 sheet.Label = '驱动参数'
 rows = [
     ('Length','外长',180,'确认'), ('Width','外宽',88,'确认'),
-    ('Height','总高',37,'确认'), ('CenterX','外壳长向中心偏移',-1,'右侧 PCB 端 x=89，左挂耳端 x=-91'),
-    ('Cap','上盖高度',7,'设计'),
+    ('Height','总高',35,'确认'), ('CenterX','外壳长向中心偏移',-1,'右侧 PCB 端 x=89，左挂耳端 x=-91'),
+    ('Cap','上盖高度',7,'保留原上盖'),
     ('BaseH','下盒高度','=K_Height-K_Cap','分合面'),
     ('Wall','外壁和面板厚',1.2,'设计'), ('Rib','筋及围壁厚',0.8,'设计'),
     ('Corner','外角半径',2,'原外形'),
     ('Inside','内腔半径','=K_Corner-K_Wall','与外角同心'),
     ('Turn','围壁小圆角',0.8,'大圆角加围壁厚度'),
-    ('BoardZ','板底标高',10,'外底为零'), ('BoardT','G PCB 厚',1.6,'实测值，误差 ±0.5'),
+    ('BoardZ','板底标高','=K_BaseH-20','板底低于盒口 20，保留上盖净空'), ('BoardT','G PCB 厚',1.6,'实测值，误差 ±0.5'),
     ('BoardL','PCB 长',166,'实测记录'), ('BoardW','F PCB 最大宽',68.5,'实测值，误差 ±0.5'),
     ('BoardShift','板位上移',2.9,'相对原板位，联动托柱、围壁及开口'),
     ('BoardTop','PCB 上边坐标','=33.45+K_BoardShift','原上边坐标取自照片'),
@@ -81,14 +81,17 @@ rows = [
     ('SlotTie','槽侧横筋中心','=(K_PortLow-K_Width/2+K_Wall)/2','下横壁与外壁间居中'),
     ('TabSpan','PCB 上边至挡板下端',79.5,'用户实测，误差 ±0.5'),
     ('TabRoot','折弯避让起点','=K_BoardTop-63.45','挡板侧台阶下边，照片估值'),
-    ('StepY','台阶围壁坐标','=K_TabRoot-1','板边让位'),
+    ('StepEdge','板卡台阶 X',-65,'沿用板卡轮廓估值'),
+    ('StepShift','台阶竖壁右移',2,'相对原围壁，挡板槽不动'),
+    ('StepX','台阶围壁 X','=K_StepEdge+1+K_StepShift','靠板面，原侧隙 1'),
+    ('StepY','台阶围壁 Y','=K_TabRoot-1','板边让位'),
     ('TabTip','挡板下端坐标','=K_BoardTop-K_TabSpan','下端不得越过壳边'),
     ('TipSpan','末端 H + T',2,'用户提供近似值，从挡板外平面向板内量'),
     ('TipRun','末端直段长度',5,'尺照估算，按直段较短侧保守取值'),
     ('TipJoin','直段与折弯分界','=K_TabTip+K_TipRun','折弯终点，斜段按片厚估算'),
     ('SlotLeft','外壁槽左界','=K_BracketX-K_EndGap','与挂耳共用侧隙'),
     ('SlotRight','外壁槽右界','=K_BracketX+K_TipSpan+K_EndGap','末端包络右侧留隙'),
-    ('TabFloor','下端槽底标高',6,'设计，保留底板及外壁根部'),
+    ('TabFloor','下端槽底标高','=K_BoardZ-K_Mount-2','低于挡板参考底面 2'),
     ('Ear','折耳高出挡板',3.58,'标准参考'),
     ('EarW','折耳宽',18.59,'标准参考'), ('Rise','挡板高出罩面',1,'实测'),
     ('SeatY','磁铁横向偏距',40.7,'相对盒中心'),
@@ -251,64 +254,21 @@ base = body('Tray','下盒',(0.36,0.57,0.68))
 lid = body('CapBody','上盖',(0.78,0.86,0.89))
 centers = [('-65','SeatY'),('81','SeatY'),
            ('-65','-SeatY'),('81','-SeatY')]
-for item,h in [(base,'BaseH'),(lid,'Cap')]:
-    sk = profile(item,'外形',0)
-    rect(sk,'CenterX-Length/2','-Width/2','CenterX+Length/2','Width/2')
-    finish(item,sk,'外形',h)
-    round_vertical(item,'外角',[(x,y) for x in ('CenterX-Length/2','CenterX+Length/2')
-                                for y in ('-Width/2','Width/2')],'Corner')
-    sk = profile(item,'内腔',h)
-    rect(sk,'CenterX-Length/2+Wall','-Width/2+Wall','CenterX+Length/2-Wall','Width/2-Wall')
-    finish(item,sk,'内腔',h+'-Wall',True)
-    round_vertical(item,'内角',[(x,y) for x in ('CenterX-Length/2+Wall','CenterX+Length/2-Wall')
-                                for y in ('-Width/2+Wall','Width/2-Wall')],'Inside')
-    sk = profile(item,'磁铁座','Wall')
-    nose,roots = [],[]
-    for x,y in centers:
-        sign = '-' if y.startswith('-') else ''
-        sides = (x+'-SeatW/2',x+'+SeatW/2')
-        front = sign+'(SeatY-SeatFront)'
-        rect(sk,sides[0],front,sides[1],sign+'(Width/2-Wall/2)')
-        for side in sides:
-            nose.append((side,front))
-            roots.append((side,sign+'(Width/2-Wall)'))
-    finish(item,sk,'磁铁座',h+'-Wall')
-    round_vertical(item,'座前圆角',nose,'NoseR')
-    round_vertical(item,'座根圆角',roots,'RootR')
-    sk = profile(item,'六瓣磁铁孔',h)
-    for x,y in centers:
-        flower(sk,x,y)
-    finish(item,sk,'六瓣磁铁孔','Depth',True)
-
-# The end walls close the two rails. Offset each step toward the outer wall.
-top = 'BoardTop+EdgeGap'
-left = 'CenterX-Length/2+Wall/2'
-right = 'CenterX+Length/2-Wall/2'
-sk = profile(base,'板边','Wall')
-rect(sk,left,top,right,top+'+Rib')
-# Return the stepped rail along the inner bend relief, leaving no crosswall under the tab.
-contour = [('SlotRight','-Width/2+Wall/2'),('SlotRight','StepY'),(-64,'StepY'),(-64,'RailY'),
-           ('FreeLeft','RailY'),('FreeLeft','FreeY'),('FreeRight','FreeY'),
-           ('FreeRight','RailY'),(right,'RailY')]
-outer = [('SlotRight+Rib','-Width/2+Wall/2'),('SlotRight+Rib','StepY-Rib'),
-         ('-64+Rib','StepY-Rib'),('-64+Rib','RailY-Rib'),
-         ('FreeLeft-Rib','RailY-Rib'),('FreeLeft-Rib','FreeY-Rib'),
-         ('FreeRight+Rib','FreeY-Rib'),('FreeRight+Rib','RailY-Rib'),(right,'RailY-Rib')]
-def rounded_rail(sk,points):
+def rounded_profile(sk,points,radii):
     # Dimension arc centres and constrain the two radii to the coordinate axes.
     # This avoids references to generated edge numbers when the slot moves.
     nodes = []
     for i,(x,y) in enumerate(points):
-        if i in (0,len(contour)-1,len(contour),len(points)-1) or str(y).startswith('FreeY'):
+        if not radii[i]:
             nodes.append((x,y))
             continue
         def direction(p,q):
             return tuple(round((number(b)-number(a))/abs(number(b)-number(a))) if number(b)!=number(a)
                          else 0 for a,b in zip(p,q))
         u = direction(points[i-1],points[i])
-        v = direction(points[i],points[i+1])
+        v = direction(points[i],points[(i+1)%len(points)])
         ccw = u[0]*v[1]-u[1]*v[0]>0
-        radius = 'Turn' if ccw else 'Turn+Rib'
+        radius = radii[i]
         def shift(coord,d):
             return f'({coord})'+('+' if d>0 else '-')+f'({radius})'
         cx,cy = shift(x,v[0]-u[0]),shift(y,v[1]-u[1])
@@ -336,7 +296,71 @@ def rounded_rail(sk,points):
                 dimension(sk,'DistanceX',(line,end),n[0])
                 dimension(sk,'DistanceY',(line,end),n[1])
 
-rounded_rail(sk,contour+outer[::-1])
+def tray_seat(sk,x,sign):
+    # Overlap the outer wall beyond the tangency points at both roots.
+    inside = sign+'(Width/2-Wall)'
+    back = sign+'(Width/2-Wall/2)'
+    front = sign+'(SeatY-SeatFront)'
+    left,right = x+'-SeatW/2',x+'+SeatW/2'
+    a,b = x+'-SeatSpan/2-Wall/2',x+'+SeatSpan/2+Wall/2'
+    rounded_profile(sk,[(a,back),(a,inside),(left,inside),(left,front),
+                        (right,front),(right,inside),(b,inside),(b,back)],
+                    [None,None,'RootR','NoseR','NoseR','RootR',None,None])
+
+for item,h in [(base,'BaseH'),(lid,'Cap')]:
+    for label,cut,radius in [('外形',False,'Corner'),('内腔',True,'Inside')]:
+        sk = profile(item,label,h if cut else 0)
+        x,y = 'CenterX-Length/2','-Width/2'
+        u,v = 'CenterX+Length/2','Width/2'
+        if cut:
+            x,y,u,v = x+'+Wall',y+'+Wall',u+'-Wall',v+'-Wall'
+        if item==base:
+            rounded_profile(sk,[(x,y),(u,y),(u,v),(x,v)],[radius]*4)
+        else:
+            rect(sk,x,y,u,v)
+        finish(item,sk,label,h+'-Wall' if cut else h,cut)
+        if item==lid:
+            round_vertical(item,'内角' if cut else '外角',[(x,y),(x,v),(u,y),(u,v)],radius)
+    sk = profile(item,'磁铁座','Wall')
+    nose,roots = [],[]
+    for x,y in centers:
+        sign = '-' if y.startswith('-') else ''
+        if item==base:
+            tray_seat(sk,x,sign)
+            continue
+        sides = (x+'-SeatW/2',x+'+SeatW/2')
+        front = sign+'(SeatY-SeatFront)'
+        rect(sk,sides[0],front,sides[1],sign+'(Width/2-Wall/2)')
+        for side in sides:
+            nose.append((side,front))
+            roots.append((side,sign+'(Width/2-Wall)'))
+    finish(item,sk,'磁铁座',h+'-Wall')
+    if item==lid:
+        round_vertical(item,'座前圆角',nose,'NoseR')
+        round_vertical(item,'座根圆角',roots,'RootR')
+    sk = profile(item,'六瓣磁铁孔',h)
+    for x,y in centers:
+        flower(sk,x,y)
+    finish(item,sk,'六瓣磁铁孔','Depth',True)
+
+# The end walls close the two rails. Offset each step toward the outer wall.
+top = 'BoardTop+EdgeGap'
+left = 'CenterX-Length/2+Wall/2'
+right = 'CenterX+Length/2-Wall/2'
+sk = profile(base,'板边','Wall')
+rect(sk,left,top,right,top+'+Rib')
+# Return the stepped rail along the inner bend relief, leaving no crosswall under the tab.
+contour = [('SlotRight','-Width/2+Wall/2'),('SlotRight','StepY'),('StepX','StepY'),('StepX','RailY'),
+           ('FreeLeft','RailY'),('FreeLeft','FreeY'),('FreeRight','FreeY'),
+           ('FreeRight','RailY'),(right,'RailY')]
+outer = [('SlotRight+Rib','-Width/2+Wall/2'),('SlotRight+Rib','StepY-Rib'),
+         ('StepX+Rib','StepY-Rib'),('StepX+Rib','RailY-Rib'),
+         ('FreeLeft-Rib','RailY-Rib'),('FreeLeft-Rib','FreeY-Rib'),
+         ('FreeRight+Rib','FreeY-Rib'),('FreeRight+Rib','RailY-Rib'),(right,'RailY-Rib')]
+# Leave T junctions square and offset the five rounded bends by the rib thickness.
+inner_radii = [None,'Turn+Rib','Turn','Turn+Rib','Turn+Rib',None,None,'Turn+Rib',None]
+outer_radii = [None,'Turn','Turn+Rib','Turn','Turn',None,None,'Turn',None]
+rounded_profile(sk,contour+outer[::-1],inner_radii+outer_radii[::-1])
 finish(base,sk,'板边限位','BaseH-Wall')
 
 sk = profile(base,'线仓加厚','Wall')
@@ -525,7 +549,7 @@ pcb = reference('Board','板卡','BoardZ','BoardT',
      ('FingerBRight','NotchBottom'),('FingerBRight','BoardBottom'),
      ('FingerBLeft','BoardBottom'),('FingerBLeft','EdgeY'),
      ('TongueRight','EdgeY'),('TongueRight','TongueTip'),('TongueLeft','TongueTip'),
-     ('TongueLeft','EdgeY'),(-65,'EdgeY'),(-65,'TabRoot'),('BoardLeft','TabRoot')],(0.13,0.47,0.36))
+     ('TongueLeft','EdgeY'),('StepEdge','EdgeY'),('StepEdge','TabRoot'),('BoardLeft','TabRoot')],(0.13,0.47,0.36))
 hood = reference('Hood','金属罩包络','BoardZ+BoardT','Hood',('BoardLeft','EdgeY+0.2','BoardRight','BoardTop-0.25'))
 # Display a sheet with a schematic offset. Wider clearance volumes exist only in validate().
 bracket = reference('Bracket','挡板','BoardZ-Mount','BoardT+Hood+Rise+Mount',
@@ -559,6 +583,11 @@ def clear(a,b,label):
     overlap = a.common(b).Volume
     check(overlap<1e-5,label,overlap)
 
+def check_step(x):
+    for pos,y in [(x,-24),(-76.7,-37)]:
+        for delta,inside in [(-.05,False),(.05,True),(.75,True),(.85,False)]:
+            check(base.Shape.isInside(V(pos+delta,y,15),1e-6,False)==inside,'台阶及槽壁',pos,y,delta)
+
 def validate():
     doc.recompute()
     for item in [base,lid]+refs:
@@ -573,9 +602,9 @@ def validate():
         clear(lid.Shape,item.Shape,item.Label+'上盖')
     bb = Part.makeCompound([base.Shape,lid.Shape]).BoundBox
     report['size'] = [bb.XLength,bb.YLength,bb.ZLength]
-    check(all(abs(a-b)<1e-6 for a,b in zip(report['size'],[180,88,37])),bb)
+    check(all(abs(a-b)<1e-6 for a,b in zip(report['size'],[180,88,35])),bb)
     report['bounds_mm'] = [bb.XMin,bb.XMax,bb.YMin,bb.YMax,bb.ZMin,bb.ZMax]
-    check(all(abs(a-b)<1e-6 for a,b in zip(report['bounds_mm'],[-91,89,-44,44,0,37])),bb)
+    check(all(abs(a-b)<1e-6 for a,b in zip(report['bounds_mm'],[-91,89,-44,44,0,35])),bb)
     board_box = pcb.Shape.BoundBox
     report['board_mm'] = {'length':board_box.XLength,'width':board_box.YLength,
                           'x': [board_box.XMin,board_box.XMax],
@@ -599,8 +628,8 @@ def validate():
     report['contact_region_clearance_mm'] = keepout.distToShape(base.Shape)[0]
     check(report['contact_region_clearance_mm']>0.5,'避让不足')
     for part in (base,lid):
-        clear(part.Shape,Part.makeBox(1.5,2,19.6,V(-91,number('BoardTop-BracketT-0.5'),11.09)),'挂耳开口')
-    clear(base.Shape,Part.makeBox(1.2,56.45,20,V(87.8,number('EdgeY-0.5'),10)),'卡尾开口')
+        clear(part.Shape,Part.makeBox(1.5,2,19.6,V(-91,number('BoardTop-BracketT-0.5'),number('BoardZ+1.09'))),'挂耳开口')
+    clear(base.Shape,Part.makeBox(1.2,56.45,20,V(87.8,number('EdgeY-0.5'),number('BoardZ'))),'卡尾开口')
     foot = bracket.Shape.BoundBox.YMin
     check(abs(board_box.YMax-foot-79.5)<1e-6,'挡板下端',foot)
     check(abs(number('BracketX')-bb.XMin-11.5)<1e-6,'挂耳外伸')
@@ -614,7 +643,7 @@ def validate():
         report['end_gaps_mm'].append(gap)
     for x,y,w,h in [('BracketX-0.5','PortHigh','BracketT+1','BoardTop-PortHigh'),
                     ('CenterX-Length/2','BoardTop-BracketT-0.5','EarRun+BracketT','BracketT+1')]:
-        start_z = 11.09 if x.startswith('CenterX') else 7.5
+        start_z = number('BoardZ+1.09' if x.startswith('CenterX') else 'BoardZ-Mount-0.5')
         travel = Part.makeBox(number(w),number(h),number('Height'),V(number(x),number(y),start_z))
         clear(travel,base.Shape,'挡板上段与挂耳扩大装取')
     report['tab_inset_mm'] = foot-bb.YMin
@@ -626,6 +655,8 @@ def validate():
         join = Part.makeBox(number('Rib'),number('SeatY-Petal/2-BoardTop-EdgeGap-0.05'),
                             number('BaseH-Wall'),V(x-number('Rib/2'),number('BoardTop+EdgeGap'),number('Wall')))
         check(join.cut(base.Shape).Volume<1e-6,'上围壁与磁铁座',x)
+    check_step(-62)
+    report['step_wall_x_mm'] = [number('StepX'),number('StepX+Rib')]
     report['tab_slot_mm'] = [number('SlotLeft'),number('SlotRight'),number('TabFloor')]
     report['tab_slot_width_mm'] = number('SlotRight-SlotLeft')
     check(abs(report['tab_slot_width_mm']-3.6)<1e-6,'外壁槽宽')
@@ -696,7 +727,7 @@ def validate():
             check(abs(z/number('Layer')-round(z/number('Layer')))<1e-5,part.Name,z)
 
 validate()
-for key,test,item in [('EndGap',1,base),('PortGap',1.2,base),('TabSpan',80,bracket),
+for key,test,item in [('Height',37,base),('StepShift',1,base),('EndGap',1,base),('PortGap',1.2,base),('TabSpan',80,bracket),
                       ('TipSpan',2.2,base),('TipRun',5.2,bracket),('NoseR',3.1,base),('RootR',1.3,lid),
                       ('FrameR',7,lid),('FrameL',142,lid),('CapTie',2.6,lid),('A',70.8,pcb),('BayWall',2.6,base),
                       ('Corner',2.2,base),('Turn',0.9,base),('Post',4.8,base),
@@ -707,10 +738,15 @@ for key,test,item in [('EndGap',1,base),('PortGap',1.2,base),('TabSpan',80,brack
     doc.recompute()
     invalid = [o.Label for o in doc.Objects if not o.isValid()]
     check(item.Shape.isValid() and not invalid,key,invalid)
-    if key=='BoardT':
+    if key=='Height':
+        check(abs(base.Shape.BoundBox.ZMax-30)<1e-6 and abs(pcb.Shape.BoundBox.ZMin-10)<1e-6,key)
+        check(abs(lid.Shape.BoundBox.ZMax-test)<1e-6 and abs(lid.Tip.Shape.BoundBox.ZLength-10.4)<1e-6,key)
+    elif key=='StepShift':
+        check_step(-64+test)
+    elif key=='BoardT':
         check(abs(hood.Shape.BoundBox.ZMax-number('BoardZ+Hood')-test)<1e-6,key)
     elif key=='FitGap':
-        check(abs(Part.Vertex(V(-89.8,-28,29)).distToShape(lid.Shape)[0]-test)<1e-6,key)
+        check(abs(Part.Vertex(V(-89.8,-28,number('BaseH-FitDepth/2'))).distToShape(lid.Shape)[0]-test)<1e-6,key)
     elif key=='EndGap':
         for x,y in [(-79.5,22),(-86,number('BoardTop-BracketT'))]:
             check(abs(Part.Vertex(V(x,y,15)).distToShape(base.Shape)[0]-test)<1e-6,key)
