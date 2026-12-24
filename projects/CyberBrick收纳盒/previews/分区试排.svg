@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900">
+  <title>CyberBrick ZK004 与 ZL003 收纳盒平面试排</title>
+  <style>
+    text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#192f40}
+    .title{font-weight:600;font-size:31px}.sub{font-size:17px;fill:#506677}
+    .head{font-size:21px;font-weight:600}.note{font-size:17px;fill:#40596a}
+    .bin text{font-size:3.6px;text-anchor:middle;font-weight:600}
+    .bin .fine{font-size:3px;font-weight:400}.bin .tiny{font-size:2.8px}
+    .guide{stroke:#9fb0b8;stroke-width:1;fill:none}
+  </style>
+  <rect width="1120" height="900" fill="#f6f8f8"/>
+  <text x="44" y="52" class="title">CyberBrick　单套收纳盒</text>
+  <text x="45" y="86" class="sub">ZK004 + ZL003　/　合盖外形 135 × 145 × 45 mm　/　纯止口盖</text>
+  <g class="bin" transform="translate(45 118) scale(5)">
+    <rect width="135" height="145" rx="3" fill="#22364a"/>
+    <g transform="translate(1.2 1.2)">
+      <g fill="#b8d9ef">
+        <rect width="66.6" height="47.4" rx="1.7"/>
+        <rect y="48.2" width="66.6" height="23.6" rx="1.7"/>
+        <rect y="106.8" width="57.8" height="35.8" rx="1.7"/>
+      </g>
+      <g fill="#ffdfaa">
+        <rect y="72.6" width="66.6" height="33.4" rx="1.7"/>
+        <rect x="67.4" y="120.4" width="33.5" height="22.2" rx="1.7"/>
+      </g>
+      <g fill="#d9ed94">
+        <rect x="67.4" width="26.2" height="28.2" rx="1.7"/>
+        <rect x="67.4" y="29" width="26.2" height="28.2" rx="1.7"/>
+        <rect x="67.4" y="58" width="26.2" height="28.4" rx="1.7"/>
+        <rect x="94.4" width="38.2" height="86.4" rx="1.7"/>
+        <rect x="67.4" y="87.2" width="48.4" height="32.4" rx="1.7"/>
+      </g>
+      <g fill="#dbe4e9">
+        <rect x="58.6" y="106.8" width="8" height="35.8" rx="1.7"/>
+        <rect x="116.6" y="87.2" width="16" height="32.4" rx="1.7"/>
+        <rect x="101.7" y="120.4" width="30.9" height="22.2" rx="1.7"/>
+      </g>
+      <text x="33.3" y="20">电机与减速箱 × 2</text>
+      <text x="33.3" y="26" class="fine">上层放五金盘，弹簧逐根分槽</text>
+      <text x="33.3" y="32" class="fine">66.6 × 47.4</text>
+      <text x="33.3" y="59">差速器</text><text x="33.3" y="65" class="fine">上层收线</text>
+      <text x="33.3" y="87">锂电池 × 2</text><text x="33.3" y="93" class="fine">上下分托，端部收线</text>
+      <text x="28.5" y="124">轮胎 × 4</text><text x="28.5" y="130" class="fine">同轴立放</text>
+      <text transform="translate(62.6 124.7) rotate(-90)" class="tiny">窄格</text>
+      <text x="80.5" y="15.4">双轴</text><text x="80.5" y="44.4">双轴</text><text x="80.5" y="73.4">单轴</text>
+      <text x="113.5" y="40">收发板与主控</text><text x="113.5" y="46" class="fine">下层 AAA 电池盒</text>
+      <text x="113.5" y="52" class="fine">38.2 × 86.4</text>
+      <text x="91.6" y="102">舵机 × 2</text><text x="91.6" y="108" class="fine">上层按钮与三位开关</text>
+      <text x="124.6" y="104.6" class="tiny">灯组</text>
+      <text x="84.15" y="130" class="tiny">电源开关 × 2</text><text x="84.15" y="135.6" class="fine">上下分托</text>
+      <text x="117.15" y="132.5">配件</text>
+    </g>
+  </g>
+  <path d="M754 138H1076M754 320H1076M754 496H1076M754 675H1076" class="guide"/>
+  <text x="756" y="179" class="head">摇杆侧立</text>
+  <text x="756" y="215" class="note">三只摇杆分槽，靠板边定位。</text>
+  <text x="756" y="245" class="note">盖内避开摇杆和开关拨柄。</text>
+  <text x="756" y="275" class="note">单轴模块最宽处约 25.14 mm。</text>
+  <text x="756" y="361" class="head">电池与插头分开限位</text>
+  <text x="756" y="397" class="note">两块锂电池分层放置。</text>
+  <text x="756" y="427" class="note">电池长 51.2 mm，仓长 66.6 mm。</text>
+  <text x="756" y="457" class="note">插头与回弯空间待实物复核。</text>
+  <text x="756" y="537" class="head">电源开关叠放最紧</text>
+  <text x="756" y="573" class="note">两块开关板各高 19.76 mm。</text>
+  <text x="756" y="603" class="note">加 1.2 mm 托底共 40.72 mm。</text>
+  <text x="756" y="633" class="note">净高 42.6 mm，余量 1.88 mm。</text>
+  <text x="756" y="716" class="head">待核对</text>
+  <text x="756" y="752" class="note">止口配合与纸盒限高，</text>
+  <text x="756" y="782" class="note">充电器、线材和零散配件。</text>
+  <text x="756" y="812" class="note">图中未扣除局部限位结构。</text>
+  <text x="45" y="878" class="sub">前侧　/　分区尺寸使用毫米，图中颜色区分用途。</text>
+</svg>

@@ -1,0 +1,25 @@
+"""FreeCAD graphical entry point. Batch mode only closes a dedicated instance."""
+import os
+from pathlib import Path
+import traceback
+import runpy
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore
+
+batch = os.environ.get("CB_BUILD") == "1" and not App.listDocuments()
+path = Path(__file__).resolve()
+status = path.parents[1] / "reports" / "status.txt"
+status.parent.mkdir(exist_ok=True)
+status.write_text("building")
+try:
+    runpy.run_path(str(path.with_name("Build.py")))
+    status.write_text("OK")
+except Exception:
+    status.write_text(traceback.format_exc())
+    raise
+finally:
+    if batch:
+        if "CyberBrick" in App.listDocuments():
+            App.closeDocument("CyberBrick")
+        QtCore.QTimer.singleShot(0, Gui.getMainWindow().close)
