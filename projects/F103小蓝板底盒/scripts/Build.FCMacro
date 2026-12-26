@@ -1,0 +1,26 @@
+"""Run in FreeCAD's GUI. Only the dedicated batch instance closes on completion."""
+import os
+from pathlib import Path
+import runpy
+import traceback
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore
+
+entry = Path(__file__).resolve()
+batch = os.environ.get("F103_BATCH") == "1" and not App.listDocuments()
+status = entry.parents[1] / 'reports' / 'status.txt'
+status.parent.mkdir(exist_ok=True)
+status.write_text("building")
+try:
+    runpy.run_path(str(entry.with_suffix(".py")))
+    status.write_text("OK")
+except Exception:
+    status.write_text(traceback.format_exc())
+    raise
+finally:
+    if batch:
+        if "BluePill" in App.listDocuments():
+            App.closeDocument("BluePill")
+        QtCore.QTimer.singleShot(0, Gui.getMainWindow().close)

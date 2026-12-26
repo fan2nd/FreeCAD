@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="928" viewBox="0 0 1440 928">
+<rect width="1440" height="928" fill="#f8fafb"/>
+<text x="94" y="77" font-family="PingFang SC" font-size="42" font-weight="600" text-anchor="start" fill="#213b49">F103 小蓝板  /  卡扣截面</text>
+<text x="1346" y="73" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="end" fill="#567380">X = 1.27 mm</text>
+<path d="M94 104L1346 104" stroke="#dae4e8" stroke-width="2"/>
+<rect x="200" y="145" width="23" height="23" rx="4" fill="#72b7c4"/>
+<text x="237" y="166" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="start" fill="#213b49">底盒与卡扣</text>
+<path d="M1192.000,776.000L248.000,776.000L248.000,304.000L288.000,264.000L288.000,256.000L248.000,216.000L200.000,216.000L200.000,824.000L1240.000,824.000L1240.000,216.000L1192.000,216.000L1152.000,256.000L1152.000,264.000L1192.000,304.000L1192.000,776.000Z" stroke="#213b49" stroke-width="2" fill="#72b7c4" fill-rule="evenodd"/>
+<path d="M288.0 264.0000000000001L521 264.0000000000001" stroke="#135b6d" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M288.0 264.0000000000001L262.8 264.0000000000001" stroke="#d45825" stroke-width="2"/>
+<path d="M188.0 264.0000000000001L99.0 264.0000000000001" stroke="#135b6d" stroke-width="2"/>
+<path d="M90.0 264.0000000000001l21 -10v20Z" fill="#135b6d"/>
+<path d="M1152.0 264.0000000000001L919 264.0000000000001" stroke="#135b6d" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M1152.0 264.0000000000001L1177.2 264.0000000000001" stroke="#d45825" stroke-width="2"/>
+<path d="M1252.0 264.0000000000001L1341.0 264.0000000000001" stroke="#135b6d" stroke-width="2"/>
+<path d="M1350.0 264.0000000000001l-21 -10v20Z" fill="#135b6d"/>
+<text x="720" y="274.0000000000001" font-family="PingFang SC" font-size="32" font-weight="600" text-anchor="middle" fill="#135b6d">每侧搭接 0.63 mm</text>
+<rect x="528" y="145" width="23" height="23" rx="4" fill="#3262af"/>
+<text x="565" y="166" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="start" fill="#213b49">PCB</text>
+<path d="M1177.200,312.000L262.800,312.000L262.800,376.000L1177.200,376.000L1177.200,312.000Z" stroke="#213b49" stroke-width="2" fill="#3262af" fill-rule="evenodd"/>
+<rect x="788" y="145" width="23" height="23" rx="4" fill="#374656"/>
+<text x="825" y="166" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="start" fill="#213b49">排针胶座</text>
+<path d="M465.200,376.000L365.200,376.000L365.200,477.600L465.200,477.600L465.200,376.000Z M1074.800,376.000L974.800,376.000L974.800,477.600L1074.800,477.600L1074.800,376.000Z" stroke="#213b49" stroke-width="2" fill="#374656" fill-rule="evenodd"/>
+<rect x="1090" y="145" width="23" height="23" rx="4" fill="#f1b744"/>
+<text x="1127" y="166" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="start" fill="#213b49">针脚</text>
+<path d="M428.000,477.600L402.400,477.600L402.400,717.600L428.000,717.600L428.000,477.600Z M1037.600,477.600L1012.000,477.600L1012.000,717.600L1037.600,717.600L1037.600,477.600Z" stroke="#213b49" stroke-width="2" fill="#f1b744" fill-rule="evenodd"/>
+<path d="M583 377.0L583 775.0000000000001" stroke="#426777" stroke-width="2"/>
+<path d="M583 377.0l-6 14h12Z" fill="#426777"/>
+<path d="M583 775.0000000000001l-6 -14h12Z" fill="#426777"/>
+<text x="613" y="537.0" font-family="PingFang SC" font-size="25" font-weight="400" text-anchor="start" fill="#213b49">板下净高</text>
+<text x="613" y="586.0" font-family="PingFang SC" font-size="38" font-weight="600" text-anchor="start" fill="#135b6d">10.00 mm</text>
+<path d="M885 717.6L1024.8 717.6" stroke="#426777" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M899 717.6L899 775.0000000000001" stroke="#426777" stroke-width="2"/>
+<path d="M899 717.6l-6 14h12Z" fill="#426777"/>
+<path d="M899 775.0000000000001l-6 -14h12Z" fill="#426777"/>
+<text x="717" y="755.8000000000001" font-family="PingFang SC" font-size="25" font-weight="400" text-anchor="end" fill="#213b49">针尖净空</text>
+<text x="871" y="757.8000000000001" font-family="PingFang SC" font-size="34" font-weight="600" text-anchor="end" fill="#135b6d">1.46 mm</text>
+<text x="720" y="888" font-family="PingFang SC" font-size="24" font-weight="400" text-anchor="middle" fill="#45616e">PCB 居中时的截面。两侧向外拨开再提板，承托筋位于截面前后。</text>
+</svg>

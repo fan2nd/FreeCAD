@@ -40,6 +40,7 @@ projects/<工程名>/（有版本时先进入 v1/、v2/、v3/ 等目录）
 | `projects/4621电机CW32支架/` | 4621-cw32 新支架，带一体驱动板安装座 |
 | `projects/H7S78-DK底座与盖板/` | H7S78 底座、盖板及圆角重建工程 |
 | `projects/Nucleo底座/` | Nucleo 底座 |
+| [F103 小蓝板底盒](projects/F103小蓝板底盒/) | STM32F103C8T6 Type-C 敞口底盒，两侧承托板边，向下的排针悬空 |
 | `projects/Xilinx-FT232支架/` | Xilinx FT232 支架 |
 | `projects/中景园ZJY096T显示屏/` | 中景园显示屏模型 |
 | `projects/PC300模型/` | PC300 模型 |
